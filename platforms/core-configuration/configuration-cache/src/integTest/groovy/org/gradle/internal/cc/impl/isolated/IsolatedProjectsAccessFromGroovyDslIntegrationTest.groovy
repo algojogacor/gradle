@@ -528,17 +528,26 @@ class IsolatedProjectsAccessFromGroovyDslIntegrationTest extends AbstractIsolate
         then:
         fixture.assertStateStoredAndDiscarded {
             projectsConfigured(":", ":a")
-            problem("Build file 'a/build.gradle': line 2: Project ':a' cannot dynamically look up a $kind in the parent project ':'")
+            String expected = "Build file 'a/build.gradle': line 2: Project ':a' cannot dynamically look up $kind '${memberName}' in the parent project ':'"
+            if (viaApi) {
+                expected += " via '${viaApi}'"
+            }
+            problem(expected)
         }
 
         where:
-        kind       | setExpr         | expr
-        "property" | "ext.foo = 1"   | "foo"
-        "property" | "ext.foo = 1"   | "hasProperty('foo')"
-        "property" | "ext.foo = 1"   | "property('foo')"
-        "property" | "ext.foo = 1"   | "findProperty('foo')"
-        "property" | "ext.foo = 1"   | "getProperty('foo')"
-        "method"   | "def foo() { }" | "foo()"
+        // `hasProperty('foo')` and `getProperty('foo')` go through Groovy's MOP, which
+        // BasicScript intercepts before reaching DefaultProject's wrapped overloads —
+        // so they emit BUILD_SCRIPT context (no `via`) rather than HAS_PROPERTY/GET_PROPERTY.
+        // `property('foo')` and `findProperty('foo')` are not MOP names, so Groovy dispatches
+        // them as regular method calls to DefaultProject and the explicit caller context fires.
+        kind       | setExpr         | expr                  | memberName | viaApi
+        "property" | "ext.foo = 1"   | "foo"                 | "foo"      | null
+        "property" | "ext.foo = 1"   | "hasProperty('foo')"  | "foo"      | null
+        "property" | "ext.foo = 1"   | "property('foo')"     | "foo"      | "property()"
+        "property" | "ext.foo = 1"   | "findProperty('foo')" | "foo"      | "findProperty()"
+        "property" | "ext.foo = 1"   | "getProperty('foo')"  | "foo"      | null
+        "method"   | "def foo() { }" | "foo()"               | "foo"      | null
     }
 
     def "reports problem when build script uses #expr on its own project"() {
@@ -590,8 +599,8 @@ class IsolatedProjectsAccessFromGroovyDslIntegrationTest extends AbstractIsolate
         then:
         fixture.assertStateStoredAndDiscarded {
             projectsConfigured(":", ":sub", ":sub:sub-a", ":sub:sub-b")
-            problem("Build file 'sub/sub-a/build.gradle': line 2: Project ':sub:sub-a' cannot dynamically look up a property in the parent project ':sub'")
-            problem("Build file 'sub/sub-b/build.gradle': line 2: Project ':sub:sub-b' cannot dynamically look up a property in the parent project ':sub'")
+            problem("Build file 'sub/sub-a/build.gradle': line 2: Project ':sub:sub-a' cannot dynamically look up property 'foo' in the parent project ':sub'")
+            problem("Build file 'sub/sub-b/build.gradle': line 2: Project ':sub:sub-b' cannot dynamically look up property 'foo' in the parent project ':sub'")
         }
     }
 
@@ -622,8 +631,8 @@ class IsolatedProjectsAccessFromGroovyDslIntegrationTest extends AbstractIsolate
         then:
         fixture.assertStateStoredAndDiscarded {
             projectsConfigured(":", ":a")
-            problem("Build file 'a/build.gradle': line 5: Project ':a' cannot dynamically look up a property in the parent project ':'")
-            problem("Build file 'a/build.gradle': line 6: Project ':a' cannot dynamically look up a method in the parent project ':'")
+            problem("Build file 'a/build.gradle': line 5: Project ':a' cannot dynamically look up property 'foo' in the parent project ':' via 'getProperty()'")
+            problem("Build file 'a/build.gradle': line 6: Project ':a' cannot dynamically look up method 'bar' in the parent project ':'")
         }
     }
 
@@ -660,7 +669,7 @@ class IsolatedProjectsAccessFromGroovyDslIntegrationTest extends AbstractIsolate
         // an additional subproject demonstrates that the problems are not duplicated as the property lookup traverses up the project hierarchy
         fixture.assertStateStoredAndDiscarded {
             projectsConfigured(":", ":a", ":a:aa")
-            problem("Script 'a/aa/myscript.gradle': line 4: Project ':a:aa' cannot dynamically look up a property in the parent project ':a'")
+            problem("Script 'a/aa/myscript.gradle': line 4: Project ':a:aa' cannot dynamically look up property 'projectProperty' in the parent project ':a'")
         }
     }
 

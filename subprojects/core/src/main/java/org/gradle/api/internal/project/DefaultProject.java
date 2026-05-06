@@ -1156,7 +1156,8 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     @SuppressWarnings("JavadocReference")
     @Nullable
     public Object getProperty(String propertyName) {
-        return property(propertyName);
+        return withCallerContext(ExtensibleDynamicObject.CallerContext.Instances.GET_PROPERTY,
+            () -> extensibleDynamicObject.getProperty(propertyName));
     }
 
     /**
@@ -1179,14 +1180,17 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
     @Override
     @Nullable
     public Object property(String propertyName) throws MissingPropertyException {
-        return extensibleDynamicObject.getProperty(propertyName);
+        return withCallerContext(ExtensibleDynamicObject.CallerContext.Instances.PROPERTY,
+            () -> extensibleDynamicObject.getProperty(propertyName));
     }
 
     @Override
     @Nullable
     public Object findProperty(String propertyName) {
-        DynamicInvokeResult result = extensibleDynamicObject.tryGetProperty(propertyName);
-        return result.isFound() ? result.getValue() : null;
+        return withCallerContext(ExtensibleDynamicObject.CallerContext.Instances.FIND_PROPERTY, () -> {
+            DynamicInvokeResult result = extensibleDynamicObject.tryGetProperty(propertyName);
+            return result.isFound() ? result.getValue() : null;
+        });
     }
 
     @Override
@@ -1196,7 +1200,17 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
 
     @Override
     public boolean hasProperty(String propertyName) {
-        return extensibleDynamicObject.hasProperty(propertyName);
+        return withCallerContext(ExtensibleDynamicObject.CallerContext.Instances.HAS_PROPERTY,
+            () -> extensibleDynamicObject.hasProperty(propertyName));
+    }
+
+    private <T> T withCallerContext(ExtensibleDynamicObject.CallerContext context, java.util.function.Supplier<T> action) {
+        extensibleDynamicObject.setCallerContext(context);
+        try {
+            return action.get();
+        } finally {
+            extensibleDynamicObject.setCallerContext(null);
+        }
     }
 
     @SuppressWarnings("deprecation")

@@ -18,12 +18,14 @@ package org.gradle.internal.cc.impl
 
 import groovy.lang.MissingMethodException
 import groovy.lang.MissingPropertyException
-import org.gradle.api.internal.project.ProjectIdentity
+import org.gradle.api.internal.DynamicObjectAware
 import org.gradle.api.internal.project.ProjectState
+import org.gradle.internal.configuration.problems.DocumentationSection
 import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsReporter
 import org.gradle.internal.configuration.problems.PropertyKind
 import org.gradle.internal.configuration.problems.PropertyTrace.Project
 import org.gradle.internal.configuration.problems.PropertyTrace.Property
+import org.gradle.internal.extensibility.ExtensibleDynamicObject
 import org.gradle.internal.metaobject.DynamicInvokeResult
 import org.gradle.internal.metaobject.HierarchicalDynamicObject
 import java.util.Locale.ENGLISH
@@ -32,7 +34,7 @@ import java.util.Locale.ENGLISH
 internal
 class CrossProjectModelAccessTrackingParentDynamicObject(
     private val parent: ProjectState,
-    private val referrerProject: ProjectIdentity,
+    private val referrerProject: ProjectState,
     private val ipProblems: IsolatedProjectsProblemsReporter,
     private val coupledProjectsListener: CoupledProjectsListener,
 ) : HierarchicalDynamicObject {
@@ -146,16 +148,28 @@ class CrossProjectModelAccessTrackingParentDynamicObject(
     @Suppress("ThrowingExceptionsWithoutMessageOrCause") // false-positive on the `.exception()` call
     private
     fun onAccess(memberKind: MemberKind, memberName: String?) {
-        coupledProjectsListener.onProjectReference(referrerProject, this.parent.identity)
+        coupledProjectsListener.onProjectReference(referrerProject.identity, this.parent.identity)
 
+        val callerContext = referrerCallerContext()
         ipProblems.report {
             problem {
                 text("Project ")
-                reference(referrerProject.buildTreePath)
-                text(" cannot dynamically look up a ")
-                text(memberKind.name.lowercase(ENGLISH))
+                reference(referrerProject.identity.buildTreePath)
+                text(" cannot dynamically look up ")
+                if (memberName != null) {
+                    text(memberKind.name.lowercase(ENGLISH))
+                    text(" ")
+                    reference(memberName)
+                } else {
+                    text("a ")
+                    text(memberKind.name.lowercase(ENGLISH))
+                }
                 text(" in the parent project ")
                 reference(parent.identityPath)
+                if (callerContext != null && callerContext.isExplicitApiCall) {
+                    text(" via ")
+                    reference(callerContext.apiName())
+                }
             }
                 .mapLocation { location ->
                     when (memberKind) {
@@ -169,8 +183,15 @@ class CrossProjectModelAccessTrackingParentDynamicObject(
                         MemberKind.METHOD -> location
                     }
                 }
+                .documentationSection(DocumentationSection.DeprecatedAccessingParentProjectProperties)
                 .exception()
                 .build()
         }
+    }
+
+    private
+    fun referrerCallerContext(): ExtensibleDynamicObject.CallerContext? {
+        val dynamicObject = (referrerProject.mutableModel as? DynamicObjectAware)?.asDynamicObject
+        return (dynamicObject as? ExtensibleDynamicObject)?.callerContext
     }
 }

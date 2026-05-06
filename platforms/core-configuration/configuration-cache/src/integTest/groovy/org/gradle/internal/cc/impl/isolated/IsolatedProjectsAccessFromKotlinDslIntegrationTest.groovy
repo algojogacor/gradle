@@ -180,9 +180,18 @@ class IsolatedProjectsAccessFromKotlinDslIntegrationTest extends AbstractIsolate
 
         // Requires a sub-project
         file("a/build.gradle.kts") << """
-            val myProperty = $expression
+            $declaration
             println("myProperty: " + myProperty) // actual access to the value is required to trigger a lookup
         """
+        if (expectDelegateDeprecation) {
+            executer.expectDocumentedDeprecationWarning(
+                "The 'val name: Type? by project' property delegate syntax has been deprecated. " +
+                    "This is scheduled to be removed in Gradle 10. " +
+                    "Use 'val property = project.findProperty(name)' instead. " +
+                    "Consult the upgrading guide for further information: " +
+                    "https://docs.gradle.org/current/userguide/upgrading_version_9.html#kotlin_dsl_delegated_properties"
+            )
+        }
 
         when:
         isolatedProjectsFails("help")
@@ -192,12 +201,13 @@ class IsolatedProjectsAccessFromKotlinDslIntegrationTest extends AbstractIsolate
 
         fixture.assertStateStoredAndDiscarded {
             projectsConfigured(":", ":a")
-            problem("Build file 'a/build.gradle.kts': Project ':a' cannot dynamically look up a property in the parent project ':'")
+            problem("Build file 'a/build.gradle.kts': Project ':a' cannot dynamically look up property 'myProperty' in the parent project ':' via '$callerApi'")
         }
 
         where:
-        description    | expression
-        "nullable"     | 'project.findProperty("myProperty") as String?'
-        "non-nullable" | 'project.property("myProperty") as String'
+        description    | declaration                                                       | callerApi              | expectDelegateDeprecation
+        "nullable"     | 'val myProperty = project.findProperty("myProperty") as String?'  | 'findProperty()'       | false
+        "non-nullable" | 'val myProperty = project.property("myProperty") as String'       | 'property()'           | false
+        "delegated"    | 'val myProperty: String? by project'                               | 'val ... by project'   | true
     }
 }
