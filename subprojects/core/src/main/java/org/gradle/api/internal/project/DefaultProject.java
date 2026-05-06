@@ -93,6 +93,7 @@ import org.gradle.internal.Factories;
 import org.gradle.internal.Factory;
 import org.gradle.internal.buildoption.InternalOption;
 import org.gradle.internal.buildoption.InternalOptions;
+import org.gradle.internal.buildtree.BuildModelParameters;
 import org.gradle.internal.configuration.problems.IsolatedProjectsProblemsReporter;
 import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.event.ListenerBroadcast;
@@ -264,6 +265,10 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
         if (parentInherited != null) {
             extensibleDynamicObject.setParent(parentInherited);
             extensibleDynamicObject.setFailOnParentAccess(services.get(InternalOptions.class).getBoolean(FAIL_ON_PARENT_PROPERTY_LOOKUP));
+            // Suppress the Vintage deprecation under Isolated Projects: IP already reports a
+            // cross-project access violation for the same lookup, so emitting both would be
+            // duplicative.
+            extensibleDynamicObject.setDeprecateParentAccess(!services.get(BuildModelParameters.class).isIsolatedProjects());
         }
         extensibleDynamicObject.addObject(taskContainer.getTasksAsDynamicObject(), ExtensibleDynamicObject.Location.AfterConvention);
 

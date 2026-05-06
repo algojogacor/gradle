@@ -23,6 +23,7 @@ import org.gradle.api.InvalidUserCodeException;
 import org.gradle.api.NamedDomainObjectContainer;
 import org.gradle.api.plugins.ExtensionContainer;
 import org.gradle.api.plugins.ExtraPropertiesExtension;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.metaobject.AbstractDynamicObject;
 import org.gradle.internal.metaobject.BeanDynamicObject;
@@ -70,6 +71,7 @@ public class ExtensibleDynamicObject extends AbstractDynamicObject implements Hi
     @Nullable
     private HierarchicalDynamicObject parent;
     private boolean failOnParentAccess;
+    private boolean deprecateParentAccess;
 
     public ExtensibleDynamicObject(Object delegate, Class<?> publicType, InstanceGenerator instanceGenerator) {
         this(delegate, new BeanDynamicObject(delegate, publicType), new DefaultExtensionContainer(instanceGenerator));
@@ -144,6 +146,20 @@ public class ExtensibleDynamicObject extends AbstractDynamicObject implements Hi
      */
     public void setFailOnParentAccess(boolean failOnParentAccess) {
         this.failOnParentAccess = failOnParentAccess;
+    }
+
+    /**
+     * Enables deprecation warnings for parent-project property/method lookup. When set, any
+     * property or method that resolves through the parent chain emits a deprecation warning at
+     * the lookup site, but the lookup still succeeds. This is the soft Vintage-mode counterpart
+     * to {@link #setFailOnParentAccess(boolean)} — it gives users an upgrade path before the
+     * Gradle 10 behavior change.
+     *
+     * <p>Has no effect when {@link #setFailOnParentAccess(boolean)} is also enabled, since the
+     * lookup will throw before the warning would fire.
+     */
+    public void setDeprecateParentAccess(boolean deprecateParentAccess) {
+        this.deprecateParentAccess = deprecateParentAccess;
     }
 
     public ExtensionContainer getExtensions() {
@@ -286,16 +302,27 @@ public class ExtensibleDynamicObject extends AbstractDynamicObject implements Hi
     }
 
     private void failOnParentAccessIfNeeded(String memberKind, String memberName, DynamicObject resolvedParent) {
-        if (!failOnParentAccess) {
-            return;
+        if (failOnParentAccess) {
+            throw new InvalidUserCodeException(
+                "Implicit parent-project " + memberKind + " lookup is not allowed: "
+                    + memberKind + " '" + memberName + "' was resolved from " + resolvedParent.getDisplayName()
+                    + " for " + getDisplayName() + ". "
+                    + "Define '" + memberName + "' explicitly in " + getDisplayName()
+                    + ", or unset the org.gradle.internal.fail-on-parent-property-lookup system property."
+            );
         }
-        throw new InvalidUserCodeException(
-            "Implicit parent-project " + memberKind + " lookup is not allowed: "
-                + memberKind + " '" + memberName + "' was resolved from " + resolvedParent.getDisplayName()
-                + " for " + getDisplayName() + ". "
-                + "Define '" + memberName + "' explicitly in " + getDisplayName()
-                + ", or unset the org.gradle.internal.fail-on-parent-property-lookup system property."
-        );
+        if (deprecateParentAccess) {
+            DeprecationLogger.deprecateAction("Accessing a " + memberKind + " from a parent project")
+                .withContext(capitalize(memberKind) + " '" + memberName + "' was not found in " + getDisplayName()
+                    + " and was dynamically resolved from " + resolvedParent.getDisplayName() + ".")
+                .willBecomeAnErrorInGradle10()
+                .withUpgradeGuideSection(9, "deprecated_accessing_parent_project_properties")
+                .nagUser();
+        }
+    }
+
+    private static String capitalize(String s) {
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     @Override
