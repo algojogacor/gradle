@@ -59,6 +59,7 @@ import javax.lang.model.element.Element;
 import javax.lang.model.element.ExecutableElement;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.PackageElement;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import javax.lang.model.util.Elements;
@@ -279,6 +280,13 @@ public class PropertyUpgradeAnnotatedMethodReader implements AnnotatedMethodRead
             BinaryCompatibility parentBinaryCompatibility = readBinaryCompatibility(annotationMirror);
             return replacedAccessors.stream()
                 .map(annotation -> getAccessorSpec(method, annotation, parentDeprecationSpec, parentBinaryCompatibility))
+                .filter(spec -> {
+                    // Drop a SETTER spec if the enclosing type already has a matching source-level setter
+                    if (spec.accessorType == AccessorType.SETTER) {
+                        return !enclosingTypeHasMatchingSourceSetter(method, spec);
+                    }
+                    return true;
+                })
                 .collect(Collectors.toList());
         }
 
@@ -286,10 +294,52 @@ public class PropertyUpgradeAnnotatedMethodReader implements AnnotatedMethodRead
         if (GradleLazyType.PROVIDER.isEqualToRawTypeOf(TypeName.get(method.getReturnType()))) {
             return Collections.singletonList(getAccessorSpec(method, AccessorType.GETTER, annotationMirror));
         }
+
+        AccessorSpec getterSpec = getAccessorSpec(method, AccessorType.GETTER, annotationMirror);
+        // Skip synthesising a setter if the enclosing type already declares a matching source-level setter
+        if (enclosingTypeHasMatchingSourceSetter(method, getterSpec)) {
+            return Collections.singletonList(getterSpec);
+        }
         return Arrays.asList(
-            getAccessorSpec(method, AccessorType.GETTER, annotationMirror),
+            getterSpec,
             getAccessorSpec(method, AccessorType.SETTER, annotationMirror)
         );
+    }
+
+    /**
+     * Returns true if the enclosing type (including supertypes) already has a source-level setter
+     * whose name matches the expected setter name and whose single parameter's erasure matches
+     * the expected eager type's erasure.
+     * <p>
+     * When {@code spec} is a GETTER spec, the expected parameter type is derived from {@code spec.returnType}.
+     * When {@code spec} is a SETTER spec, the expected parameter type is taken from {@code spec.parameters.get(0)}.
+     */
+    private boolean enclosingTypeHasMatchingSourceSetter(ExecutableElement method, AccessorSpec spec) {
+        Element enclosing = method.getEnclosingElement();
+        if (!(enclosing instanceof TypeElement)) {
+            return false;
+        }
+        TypeElement typeElement = (TypeElement) enclosing;
+        // Derive the expected setter name from the property name
+        String propertyName = spec.propertyName;
+        String capitalize = propertyName.substring(0, 1).toUpperCase(Locale.ROOT) + propertyName.substring(1);
+        String expectedSetterName = "set" + capitalize;
+        // Derive the expected parameter type (erasure)
+        Type expectedParamType;
+        if (spec.accessorType == AccessorType.SETTER && !spec.parameters.isEmpty()) {
+            // For a SETTER spec, the parameter type is already computed and stored in spec.parameters
+            expectedParamType = spec.parameters.get(0).getParameterType();
+        } else {
+            // For a GETTER spec, the return type IS the eager property type
+            expectedParamType = TypeUtils.extractRawType(spec.returnType);
+        }
+
+        return elements.getAllMembers(typeElement).stream()
+            .filter(e -> e.getKind().name().equals("METHOD"))
+            .map(e -> (ExecutableElement) e)
+            .anyMatch(e -> e.getSimpleName().toString().equals(expectedSetterName)
+                && e.getParameters().size() == 1
+                && TypeUtils.extractType(e.getParameters().get(0).asType()).equals(expectedParamType));
     }
 
     private List<AccessorSpec> readAccessorSpecsFromToBeReplacedByLazyProperty(ExecutableElement annotatedMethod, AnnotationMirror annotation, ReadRequestContext context) {
