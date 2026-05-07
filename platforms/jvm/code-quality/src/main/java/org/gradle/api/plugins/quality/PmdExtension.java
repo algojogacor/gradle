@@ -59,7 +59,7 @@ public abstract class PmdExtension extends CodeQualityExtension {
      *     ruleSets = ["category/java/errorprone.xml", "category/java/bestpractices.xml"]
      * </pre>
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getRuleSets"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getRuleSets();
 
     /**
@@ -174,7 +174,7 @@ public abstract class PmdExtension extends CodeQualityExtension {
      *     ruleSetFiles = files("config/pmd/myRuleSet.xml")
      * </pre>
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getRuleSetFiles"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getRuleSetFiles();
 
     /**

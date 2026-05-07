@@ -18,9 +18,6 @@ package org.gradle.plugins.ear.descriptor;
 import groovy.util.Node;
 import org.gradle.api.provider.Property;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
-
-import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * A module element in a deployment descriptor like application.xml.
@@ -30,7 +27,7 @@ public interface EarModule {
     /**
      * The connector element specifies the URI of an archive file, relative to the top level of the application package.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getPath"))
+    @ReplacesEagerProperty
     Property<String> getPath();
 
     void setPath(String path);
@@ -41,7 +38,7 @@ public interface EarModule {
      * the application's root directory. If alt-dd is not specified, the deployer must read the deployment descriptor
      * from the default location and file name required by the respective component specification.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAltDeployDescriptor"))
+    @ReplacesEagerProperty
     Property<String> getAltDeployDescriptor();
 
     void setAltDeployDescriptor(String altDeployDescriptor);

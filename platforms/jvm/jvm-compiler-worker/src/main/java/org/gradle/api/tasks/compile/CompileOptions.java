@@ -178,7 +178,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEncoding"))
+    @ReplacesEagerProperty
     public abstract Property<String> getEncoding();
 
     /**
@@ -279,7 +279,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @CompileClasspath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getBootstrapClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getBootstrapClasspath();
 
     /**
@@ -296,7 +296,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getExtensionDirs"))
+    @ReplacesEagerProperty
     public abstract Property<String> getExtensionDirs();
 
     /**
@@ -319,7 +319,7 @@ public abstract class CompileOptions implements Serializable {
      * are ignored.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCompilerArgs"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getCompilerArgs();
 
     /**
@@ -336,7 +336,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 4.5
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAllCompilerArgs"))
+    @ReplacesEagerProperty
     public Provider<List<String>> getAllCompilerArgs() {
         return getCompilerArgs().zip(getCompilerArgumentProviders(), (args, argProviders) -> {
             ImmutableList.Builder<String> builder = ImmutableList.builder();
@@ -354,7 +354,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 4.5
      */
     @Nested
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCompilerArgumentProviders"))
+    @ReplacesEagerProperty
     public abstract ListProperty<CommandLineArgumentProvider> getCompilerArgumentProviders();
 
     /** Eager forwarder; see {@link #getCompilerArgumentProviders()}. */
@@ -419,7 +419,7 @@ public abstract class CompileOptions implements Serializable {
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSourcepath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getSourcepath();
 
     /**
@@ -439,7 +439,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAnnotationProcessorPath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getAnnotationProcessorPath();
 
     /**

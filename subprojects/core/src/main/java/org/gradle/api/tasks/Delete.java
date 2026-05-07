@@ -69,7 +69,7 @@ public abstract class Delete extends ConventionTask implements DeleteSpec {
      * @return The files. Never returns null.
      */
     @Destroys
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getTargetFiles"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getTargetFiles();
 
     /** Eager forwarder; see {@link #getTargetFiles()}. */

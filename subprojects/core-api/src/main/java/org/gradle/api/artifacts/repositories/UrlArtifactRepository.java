@@ -35,7 +35,7 @@ public interface UrlArtifactRepository {
     /**
      * The base URL of this repository.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getUrl"))
+    @ReplacesEagerProperty
     Property<URI> getUrl();
 
     /**

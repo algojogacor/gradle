@@ -126,7 +126,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * Tells the source encoding. Defaults to {@code UTF-8}.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEncoding"))
+    @ReplacesEagerProperty
     public abstract Property<String> getEncoding();
 
     /**
@@ -196,7 +196,7 @@ public abstract class GroovyCompileOptions implements Serializable {
     @Optional
     @PathSensitive(PathSensitivity.NONE)
     @InputFile
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getConfigurationScript"))
+    @ReplacesEagerProperty
     public abstract RegularFileProperty getConfigurationScript();
 
     /**
@@ -295,7 +295,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOptimizationOptions"))
+    @ReplacesEagerProperty
     public abstract MapProperty<String, Boolean> getOptimizationOptions();
 
     /**
@@ -321,7 +321,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      */
     @Internal
     // TOOD:LPTR Should be just a relative path
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getStubDir"))
+    @ReplacesEagerProperty
     public abstract DirectoryProperty getStubDir();
 
     /**
@@ -337,7 +337,7 @@ public abstract class GroovyCompileOptions implements Serializable {
      * Groovy 1.7 or higher. Defaults to {@code ImmutableList.of("java", "groovy")}.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getFileExtensions"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getFileExtensions();
 
     /**

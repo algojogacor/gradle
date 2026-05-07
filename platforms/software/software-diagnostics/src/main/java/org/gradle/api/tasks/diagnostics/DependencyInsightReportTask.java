@@ -234,7 +234,7 @@ public abstract class DependencyInsightReportTask extends DefaultTask {
      * Configuration to look the dependency in
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getConfiguration"))
+    @ReplacesEagerProperty
     public Property<Configuration> getConfiguration() {
         return Objects.requireNonNull(configurationProp.get());
     }

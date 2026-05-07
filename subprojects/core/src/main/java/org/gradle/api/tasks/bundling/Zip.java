@@ -82,7 +82,7 @@ public abstract class Zip extends AbstractArchiveTask {
      * @return the compression level of the archive contents.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEntryCompression"))
+    @ReplacesEagerProperty
     public abstract Property<ZipEntryCompression> getEntryCompression();
 
     /**
@@ -135,7 +135,7 @@ public abstract class Zip extends AbstractArchiveTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMetadataCharset"))
+    @ReplacesEagerProperty
     public abstract Property<String> getMetadataCharset();
 
     /**

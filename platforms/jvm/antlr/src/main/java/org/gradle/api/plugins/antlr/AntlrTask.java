@@ -157,7 +157,7 @@ public abstract class AntlrTask extends SourceTask {
      * The maximum heap size for the forked antlr process (ex: '1g').
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxHeapSize"))
+    @ReplacesEagerProperty
     public abstract Property<String> getMaxHeapSize();
 
     /** Eager forwarder; see {@link #getMaxHeapSize()}. */
@@ -171,7 +171,7 @@ public abstract class AntlrTask extends SourceTask {
      * @return The antlr command-line arguments
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getArguments"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getArguments();
 
     /**
@@ -190,7 +190,7 @@ public abstract class AntlrTask extends SourceTask {
      * @return The output directory.
      */
     @OutputDirectory
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOutputDirectory"))
+    @ReplacesEagerProperty
     public abstract DirectoryProperty getOutputDirectory();
 
     /**
@@ -208,7 +208,7 @@ public abstract class AntlrTask extends SourceTask {
      * @return The Ant task implementation classpath.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAntlrClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getAntlrClasspath();
 
     /**

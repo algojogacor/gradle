@@ -47,7 +47,7 @@ import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccess
 public interface MinimalJavadocOptions {
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOverview"))
+    @ReplacesEagerProperty
     Property<String> getOverview();
 
     void setOverview(@Nullable String overview);
@@ -56,7 +56,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMemberLevel"))
+    @ReplacesEagerProperty
     Property<JavadocMemberLevel> getMemberLevel();
 
     void setMemberLevel(@Nullable JavadocMemberLevel memberLevel);
@@ -73,7 +73,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDoclet"))
+    @ReplacesEagerProperty
     Property<String> getDoclet();
 
     void setDoclet(@Nullable String docletClass);
@@ -90,7 +90,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSource"))
+    @ReplacesEagerProperty
     Property<String> getSource();
 
     void setSource(@Nullable String source);
@@ -150,7 +150,7 @@ public interface MinimalJavadocOptions {
     MinimalJavadocOptions extDirs(File... extDirs);
 
     @Console
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOutputLevel"))
+    @ReplacesEagerProperty
     Property<JavadocOutputLevel> getOutputLevel();
 
     void setOutputLevel(JavadocOutputLevel outputLevel);
@@ -187,7 +187,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLocale"))
+    @ReplacesEagerProperty
     Property<String> getLocale();
 
     void setLocale(@Nullable String locale);
@@ -196,7 +196,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEncoding"))
+    @ReplacesEagerProperty
     Property<String> getEncoding();
 
     void setEncoding(@Nullable String encoding);
@@ -205,7 +205,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getJFlags"))
+    @ReplacesEagerProperty
     ListProperty<String> getJFlags();
 
     void setJFlags(@Nullable List<String> jFlags);
@@ -223,7 +223,7 @@ public interface MinimalJavadocOptions {
     MinimalJavadocOptions optionFiles(File... argumentFiles);
 
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDestinationDirectory"))
+    @ReplacesEagerProperty
     DirectoryProperty getDestinationDirectory();
 
     void setDestinationDirectory(@Nullable File destinationDirectory);
@@ -232,7 +232,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getWindowTitle"))
+    @ReplacesEagerProperty
     Property<String> getWindowTitle();
 
     void setWindowTitle(@Nullable String windowTitle);
@@ -241,7 +241,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getHeader"))
+    @ReplacesEagerProperty
     Property<String> getHeader();
 
     void setHeader(@Nullable String header);
@@ -251,7 +251,7 @@ public interface MinimalJavadocOptions {
     void write(File outputFile) throws IOException;
 
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSourceNames"))
+    @ReplacesEagerProperty
     ListProperty<String> getSourceNames();
 
     void setSourceNames(@Nullable List<String> sourceNames);

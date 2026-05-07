@@ -185,7 +185,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * The class path containing the PMD library to be used.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getPmdClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getPmdClasspath();
 
     /**
@@ -203,7 +203,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * </pre>
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getRuleSets"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getRuleSets();
 
     /**
@@ -221,7 +221,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * The target JDK to use with PMD.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getTargetJdk"))
+    @ReplacesEagerProperty
     public abstract Property<TargetJdk> getTargetJdk();
 
     /**
@@ -274,7 +274,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      */
     @InputFiles
     @PathSensitive(PathSensitivity.NONE)
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getRuleSetFiles"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getRuleSetFiles();
 
     /**
@@ -353,7 +353,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      */
     @Optional
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getClasspath();
 
     /**
@@ -385,7 +385,7 @@ public abstract class Pmd extends AbstractCodeQualityTask implements Reporting<P
      * @since 5.6
      */
     @LocalState
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getIncrementalCacheFile"))
+    @ReplacesEagerProperty
     public Provider<RegularFile> getIncrementalCacheFile() {
         return incrementalCacheFile;
     }

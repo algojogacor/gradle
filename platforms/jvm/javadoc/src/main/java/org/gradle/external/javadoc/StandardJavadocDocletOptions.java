@@ -369,7 +369,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDocTitle"))
+    @ReplacesEagerProperty
     public abstract Property<String> getDocTitle();
 
     /** Eager forwarder; see {@link #getDocTitle()}. */
@@ -391,7 +391,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getFooter"))
+    @ReplacesEagerProperty
     public abstract Property<String> getFooter();
 
     /** Eager forwarder; see {@link #getFooter()}. */
@@ -414,7 +414,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getBottom"))
+    @ReplacesEagerProperty
     public abstract Property<String> getBottom();
 
     /** Eager forwarder; see {@link #getBottom()}. */
@@ -448,7 +448,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLinks"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getLinks();
 
     /** Eager forwarder; see {@link #getLinks()}. */
@@ -492,7 +492,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLinksOffline"))
+    @ReplacesEagerProperty
     public abstract ListProperty<JavadocOfflineLink> getLinksOffline();
 
     /** Eager forwarder; see {@link #getLinksOffline()}. */
@@ -593,7 +593,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getGroups"))
+    @ReplacesEagerProperty
     public abstract MapProperty<String, List<String>> getGroups();
 
     /** Eager forwarder; see {@link #getGroups()}. */
@@ -856,7 +856,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
     @InputFile
     @PathSensitive(NAME_ONLY)
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getHelpFile"))
+    @ReplacesEagerProperty
     public abstract RegularFileProperty getHelpFile();
 
     /** Eager forwarder; see {@link #getHelpFile()}. */
@@ -879,7 +879,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
     @InputFile
     @PathSensitive(NAME_ONLY)
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getStylesheetFile"))
+    @ReplacesEagerProperty
     public abstract RegularFileProperty getStylesheetFile();
 
     /** Eager forwarder; see {@link #getStylesheetFile()}. */
@@ -942,7 +942,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCharSet"))
+    @ReplacesEagerProperty
     public abstract Property<String> getCharSet();
 
     /** Eager forwarder; see {@link #getCharSet()}. */
@@ -966,7 +966,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDocEncoding"))
+    @ReplacesEagerProperty
     public abstract Property<String> getDocEncoding();
 
     /** Eager forwarder; see {@link #getDocEncoding()}. */
@@ -1013,7 +1013,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getTags"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getTags();
 
     /** Eager forwarder; see {@link #getTags()}. */
@@ -1039,7 +1039,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getTaglets"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getTaglets();
 
     /** Eager forwarder; see {@link #getTaglets()}. */
@@ -1112,7 +1112,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getExcludeDocFilesSubDir"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getExcludeDocFilesSubDir();
 
     /** Eager forwarder; see {@link #getExcludeDocFilesSubDir()}. */
@@ -1134,7 +1134,7 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getNoQualifiers"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getNoQualifiers();
 
     /** Eager forwarder; see {@link #getNoQualifiers()}. */

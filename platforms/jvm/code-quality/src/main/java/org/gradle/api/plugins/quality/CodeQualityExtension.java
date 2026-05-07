@@ -39,7 +39,7 @@ public abstract class CodeQualityExtension {
     /**
      * The version of the code quality tool to be used.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getToolVersion"))
+    @ReplacesEagerProperty
     public abstract Property<String> getToolVersion();
 
     /**
@@ -52,7 +52,7 @@ public abstract class CodeQualityExtension {
     /**
      * The source sets to be analyzed as part of the <code>check</code> and <code>build</code> tasks.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSourceSets", originalType = Collection.class))
+    @ReplacesEagerProperty(originalType = Collection.class)
     public abstract ListProperty<SourceSet> getSourceSets();
 
     /**
@@ -86,7 +86,7 @@ public abstract class CodeQualityExtension {
     /**
      * The directory where reports will be generated.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getReportsDir"))
+    @ReplacesEagerProperty
     public abstract DirectoryProperty getReportsDir();
 
     /**

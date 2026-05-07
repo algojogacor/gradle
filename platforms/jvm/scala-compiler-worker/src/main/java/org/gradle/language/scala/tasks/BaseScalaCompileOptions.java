@@ -119,7 +119,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDebugLevel"))
+    @ReplacesEagerProperty
     public abstract Property<String> getDebugLevel();
 
     /** Eager forwarder; see {@link #getDebugLevel()}. */
@@ -149,7 +149,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEncoding"))
+    @ReplacesEagerProperty
     public abstract Property<String> getEncoding();
 
     /** Eager forwarder; see {@link #getEncoding()}. */
@@ -185,7 +185,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAdditionalParameters"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getAdditionalParameters();
 
     /**
@@ -221,7 +221,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * Legal values:  none, verbose, debug
      */
     @Console
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLoggingLevel"))
+    @ReplacesEagerProperty
     public abstract Property<String> getLoggingLevel();
 
     /** Eager forwarder; see {@link #getLoggingLevel()}. */
@@ -235,7 +235,7 @@ public abstract class BaseScalaCompileOptions implements Serializable {
      * lambdalift, flatten, constructors, mixin, icode, jvm, terminal.
      */
     @Console
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLoggingPhases"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getLoggingPhases();
 
     /** Eager forwarder; see {@link #getLoggingPhases()}. */

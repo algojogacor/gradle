@@ -213,7 +213,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * @since 1.11
      */
     @OutputDirectory
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOutputDirectory"))
+    @ReplacesEagerProperty
     public abstract DirectoryProperty getOutputDirectory();
 
     /** Eager forwarder; see {@link #getOutputDirectory()}. */
@@ -225,7 +225,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * The set of groups to run.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getIncludeGroups"))
+    @ReplacesEagerProperty
     public abstract SetProperty<String> getIncludeGroups();
 
     /** Eager forwarder; see {@link #getIncludeGroups()}. */
@@ -237,7 +237,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * The set of groups to exclude.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getExcludeGroups"))
+    @ReplacesEagerProperty
     public abstract SetProperty<String> getExcludeGroups();
 
     /** Eager forwarder; see {@link #getExcludeGroups()}. */
@@ -249,7 +249,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * Option for what to do for other tests that use a configuration step when that step fails. Can be "skip" or "continue", defaults to "skip".
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getConfigFailurePolicy"))
+    @ReplacesEagerProperty
     public abstract Property<String> getConfigFailurePolicy();
 
     /** Eager forwarder; see {@link #getConfigFailurePolicy()}. */
@@ -276,7 +276,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * </pre>
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getListeners"))
+    @ReplacesEagerProperty
     public abstract SetProperty<String> getListeners();
 
     /** Eager forwarder; see {@link #getListeners()}. */
@@ -292,7 +292,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * If not present, parallel mode will not be selected
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getParallel"))
+    @ReplacesEagerProperty
     public abstract Property<String> getParallel();
 
     /** Eager forwarder; see {@link #getParallel()}. */
@@ -304,7 +304,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * The number of threads to use for this run. Ignored unless the parallel mode is also specified
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getThreadCount", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getThreadCount();
 
     /** Eager forwarder; see {@link #getThreadCount()}. */
@@ -384,7 +384,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * Sets the default name of the test suite, if one is not specified in a suite XML file or in the source code.
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSuiteName"))
+    @ReplacesEagerProperty
     public abstract Property<String> getSuiteName();
 
     /** Eager forwarder; see {@link #getSuiteName()}. */
@@ -396,7 +396,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
      * Sets the default name of the test, if one is not specified in a suite XML file or in the source code.
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getTestName"))
+    @ReplacesEagerProperty
     public abstract Property<String> getTestName();
 
     /** Eager forwarder; see {@link #getTestName()}. */
@@ -476,7 +476,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
     }
 
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSuiteXmlWriter"))
+    @ReplacesEagerProperty
     public Property<StringWriter> getSuiteXmlWriter() {
         return suiteXmlWriter;
     }
@@ -487,7 +487,7 @@ public abstract class TestNGOptions extends TestFrameworkOptions {
     }
 
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSuiteXmlBuilder"))
+    @ReplacesEagerProperty
     public Property<MarkupBuilder> getSuiteXmlBuilder() {
         return suiteXmlBuilder;
     }

@@ -59,7 +59,7 @@ public interface BaseExecSpec extends ProcessForkOptions {
      *
      * @return The standard input stream.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getStandardInput"))
+    @ReplacesEagerProperty
     Property<InputStream> getStandardInput();
 
     /**
@@ -77,7 +77,7 @@ public interface BaseExecSpec extends ProcessForkOptions {
      *
      * @return The output stream
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getStandardOutput"))
+    @ReplacesEagerProperty
     Property<OutputStream> getStandardOutput();
 
     /**
@@ -95,7 +95,7 @@ public interface BaseExecSpec extends ProcessForkOptions {
      *
      * @return The error output stream.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getErrorOutput"))
+    @ReplacesEagerProperty
     Property<OutputStream> getErrorOutput();
 
     /**
@@ -112,6 +112,6 @@ public interface BaseExecSpec extends ProcessForkOptions {
      *
      * @return The full command line, including the executable plus its arguments
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCommandLine"))
+    @ReplacesEagerProperty
     Provider<List<String>> getCommandLine();
 }

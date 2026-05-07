@@ -154,7 +154,7 @@ public abstract class Groovydoc extends SourceTask {
      * @return The directory to generate the documentation into
      */
     @OutputDirectory
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDestinationDir"))
+    @ReplacesEagerProperty
     public abstract DirectoryProperty getDestinationDir();
 
     /**
@@ -170,7 +170,7 @@ public abstract class Groovydoc extends SourceTask {
      * @return The classpath containing the Groovy library to be used
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getGroovyClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getGroovyClasspath();
 
     /**
@@ -184,7 +184,7 @@ public abstract class Groovydoc extends SourceTask {
      * The classpath used to locate classes referenced by the documented sources.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getClasspath();
 
     /**
@@ -256,7 +256,7 @@ public abstract class Groovydoc extends SourceTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getWindowTitle"))
+    @ReplacesEagerProperty
     public abstract Property<String> getWindowTitle();
 
     /**
@@ -273,7 +273,7 @@ public abstract class Groovydoc extends SourceTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDocTitle"))
+    @ReplacesEagerProperty
     public abstract Property<String> getDocTitle();
 
     /**
@@ -290,7 +290,7 @@ public abstract class Groovydoc extends SourceTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getHeader"))
+    @ReplacesEagerProperty
     public abstract Property<String> getHeader();
 
     /**
@@ -307,7 +307,7 @@ public abstract class Groovydoc extends SourceTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getFooter"))
+    @ReplacesEagerProperty
     public abstract Property<String> getFooter();
 
     /**
@@ -379,7 +379,7 @@ public abstract class Groovydoc extends SourceTask {
      * Returns the links to groovydoc/javadoc output at the given URL.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLinks"))
+    @ReplacesEagerProperty
     public abstract SetProperty<Link> getLinks();
 
     /**

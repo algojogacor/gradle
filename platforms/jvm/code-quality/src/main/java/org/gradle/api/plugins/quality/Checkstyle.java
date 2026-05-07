@@ -195,7 +195,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * The class path containing the Checkstyle library to be used.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCheckstyleClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getCheckstyleClasspath();
 
     /**
@@ -209,7 +209,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * The class path containing the compiled classes for the source files to be analyzed.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getClasspath();
 
     /**
@@ -243,7 +243,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getConfigProperties"))
+    @ReplacesEagerProperty
     public abstract MapProperty<String, Object> getConfigProperties();
 
     /**
@@ -283,7 +283,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 3.4
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxErrors", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getMaxErrors();
 
     /**
@@ -304,7 +304,7 @@ public abstract class Checkstyle extends AbstractCodeQualityTask implements Repo
      * @since 3.4
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxWarnings", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getMaxWarnings();
 
     /**

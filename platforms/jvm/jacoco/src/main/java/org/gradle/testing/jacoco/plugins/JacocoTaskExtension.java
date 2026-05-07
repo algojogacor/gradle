@@ -157,7 +157,7 @@ public abstract class JacocoTaskExtension {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getIncludes"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getIncludes();
 
     /** Eager forwarder; see {@link #getIncludes()}. */
@@ -170,7 +170,7 @@ public abstract class JacocoTaskExtension {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getExcludes"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getExcludes();
 
     /** Eager forwarder; see {@link #getExcludes()}. */
@@ -183,7 +183,7 @@ public abstract class JacocoTaskExtension {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getExcludeClassLoaders"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getExcludeClassLoaders();
 
     /** Eager forwarder; see {@link #getExcludeClassLoaders()}. */
@@ -215,7 +215,7 @@ public abstract class JacocoTaskExtension {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSessionId"))
+    @ReplacesEagerProperty
     public abstract Property<String> getSessionId();
 
     /** Eager forwarder; see {@link #getSessionId()}. */
@@ -244,7 +244,7 @@ public abstract class JacocoTaskExtension {
      * The type of output to generate. Defaults to {@link Output#FILE}.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOutput"))
+    @ReplacesEagerProperty
     public abstract Property<Output> getOutput();
 
     /** Eager forwarder; see {@link #getOutput()}. */
@@ -257,7 +257,7 @@ public abstract class JacocoTaskExtension {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAddress"))
+    @ReplacesEagerProperty
     public abstract Property<String> getAddress();
 
     /** Eager forwarder; see {@link #getAddress()}. */
@@ -269,7 +269,7 @@ public abstract class JacocoTaskExtension {
      * Port to bind to for {@link Output#TCP_SERVER} or {@link Output#TCP_CLIENT}. Defaults to 6300.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getPort", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getPort();
 
     /** Eager forwarder; see {@link #getPort()}. */
@@ -284,7 +284,7 @@ public abstract class JacocoTaskExtension {
      */
     @Optional
     @LocalState
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getClassDumpDir"))
+    @ReplacesEagerProperty
     public abstract DirectoryProperty getClassDumpDir();
 
     /**
@@ -334,7 +334,7 @@ public abstract class JacocoTaskExtension {
      * @return state of extension in a JVM argument
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAsJvmArg"))
+    @ReplacesEagerProperty
     public Provider<String> getAsJvmArg() {
         return task.getWorkingDir().map(workingDir -> {
             StringBuilder builder = new StringBuilder();

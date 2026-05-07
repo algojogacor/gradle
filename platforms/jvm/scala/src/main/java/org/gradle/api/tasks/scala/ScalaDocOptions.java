@@ -84,7 +84,7 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getWindowTitle"))
+    @ReplacesEagerProperty
     public abstract Property<String> getWindowTitle();
 
     /**
@@ -99,7 +99,7 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDocTitle"))
+    @ReplacesEagerProperty
     public abstract Property<String> getDocTitle();
 
     /**
@@ -114,7 +114,7 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getHeader"))
+    @ReplacesEagerProperty
     public abstract Property<String> getHeader();
 
     /**
@@ -129,7 +129,7 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getFooter"))
+    @ReplacesEagerProperty
     public abstract Property<String> getFooter();
 
     /**
@@ -144,7 +144,7 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getTop"))
+    @ReplacesEagerProperty
     public abstract Property<String> getTop();
 
     /**
@@ -159,7 +159,7 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getBottom"))
+    @ReplacesEagerProperty
     public abstract Property<String> getBottom();
 
     /**
@@ -175,7 +175,7 @@ public abstract class ScalaDocOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAdditionalParameters"))
+    @ReplacesEagerProperty
     public abstract ListProperty<String> getAdditionalParameters();
 
     /**

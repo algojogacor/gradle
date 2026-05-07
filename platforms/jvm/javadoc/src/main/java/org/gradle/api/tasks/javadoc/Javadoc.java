@@ -249,7 +249,7 @@ public abstract class Javadoc extends SourceTask {
      * @return The directory.
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDestinationDir"))
+    @ReplacesEagerProperty
     public abstract DirectoryProperty getDestinationDir();
 
     /**
@@ -269,7 +269,7 @@ public abstract class Javadoc extends SourceTask {
      * Returns the amount of memory allocated to this task.
      */
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxMemory"))
+    @ReplacesEagerProperty
     public abstract Property<String> getMaxMemory();
 
     /**
@@ -288,7 +288,7 @@ public abstract class Javadoc extends SourceTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getTitle"))
+    @ReplacesEagerProperty
     public abstract Property<String> getTitle();
 
     /**
@@ -304,7 +304,7 @@ public abstract class Javadoc extends SourceTask {
      * @return The classpath.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getClasspath();
 
     /**
@@ -374,7 +374,7 @@ public abstract class Javadoc extends SourceTask {
     }
 
     @Internal
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOptionsFile"))
+    @ReplacesEagerProperty
     public Provider<RegularFile> getOptionsFile() {
         return optionsFile;
     }
@@ -388,7 +388,7 @@ public abstract class Javadoc extends SourceTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getExecutable"))
+    @ReplacesEagerProperty
     public abstract Property<String> getExecutable();
 
     /** Eager forwarder; see {@link #getExecutable()}. */

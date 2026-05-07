@@ -88,7 +88,7 @@ public abstract class CheckstyleExtension extends CodeQualityExtension {
     /**
      * The properties available for use in the configuration file. These are substituted into the configuration file.
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getConfigProperties"))
+    @ReplacesEagerProperty
     public abstract MapProperty<String, Object> getConfigProperties();
 
     /**
@@ -118,7 +118,7 @@ public abstract class CheckstyleExtension extends CodeQualityExtension {
      * @return the maximum number of errors allowed
      * @since 3.4
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxErrors", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getMaxErrors();
 
     /**
@@ -140,7 +140,7 @@ public abstract class CheckstyleExtension extends CodeQualityExtension {
      * @return the maximum number of warnings allowed
      * @since 3.4
      */
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxWarnings", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getMaxWarnings();
 
     /**

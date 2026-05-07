@@ -36,15 +36,12 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 import org.gradle.internal.Describables;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.util.internal.ClosureBackedAction;
 import org.gradle.workers.WorkQueue;
 
 import java.io.File;
 import java.util.stream.Collectors;
-
-import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * Runs CodeNarc against some source files.
@@ -136,7 +133,7 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * The class path containing the CodeNarc library to be used.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCodenarcClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getCodenarcClasspath();
 
     /**
@@ -152,7 +149,7 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * @since 4.2
      */
     @Classpath
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCompilationClasspath"))
+    @ReplacesEagerProperty
     public abstract ConfigurableFileCollection getCompilationClasspath();
 
     /**
@@ -187,7 +184,7 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * The maximum number of priority 1 violations allowed before failing the build.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxPriority1Violations", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getMaxPriority1Violations();
 
     /**
@@ -201,7 +198,7 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * The maximum number of priority 2 violations allowed before failing the build.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxPriority2Violations", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getMaxPriority2Violations();
 
     /**
@@ -215,7 +212,7 @@ public abstract class CodeNarc extends AbstractCodeQualityTask implements Report
      * The maximum number of priority 3 violations allowed before failing the build.
      */
     @Input
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxPriority3Violations", originalType = int.class))
+    @ReplacesEagerProperty(originalType = int.class)
     public abstract Property<Integer> getMaxPriority3Violations();
 
     /**

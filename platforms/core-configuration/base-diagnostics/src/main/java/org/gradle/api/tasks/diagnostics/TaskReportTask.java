@@ -113,7 +113,7 @@ public abstract class TaskReportTask extends ConventionReportTask {
      */
     @Console
     @Option(option = "group", description = "Show tasks for a specific group.")
-    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDisplayGroup"))
+    @ReplacesEagerProperty
     public abstract Property<String> getDisplayGroup();
 
     /**
