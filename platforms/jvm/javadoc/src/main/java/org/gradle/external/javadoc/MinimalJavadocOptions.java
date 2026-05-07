@@ -31,13 +31,14 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedGetter;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.process.ExecSpec;
 
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
 
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * Provides the core Javadoc options.
@@ -45,7 +46,7 @@ import java.util.List;
 public interface MinimalJavadocOptions {
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getOverview"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOverview"))
     Property<String> getOverview();
 
     /** Eager forwarder; see {@link #getOverview()}. */
@@ -57,7 +58,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getMemberLevel"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMemberLevel"))
     Property<JavadocMemberLevel> getMemberLevel();
 
     /** Eager forwarder; see {@link #getMemberLevel()}. */
@@ -77,7 +78,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getDoclet"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDoclet"))
     Property<String> getDoclet();
 
     /** Eager forwarder; see {@link #getDoclet()}. */
@@ -100,7 +101,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getSource"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSource"))
     Property<String> getSource();
 
     /** Eager forwarder; see {@link #getSource()}. */
@@ -174,7 +175,7 @@ public interface MinimalJavadocOptions {
     MinimalJavadocOptions extDirs(File... extDirs);
 
     @Console
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getOutputLevel"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOutputLevel"))
     Property<JavadocOutputLevel> getOutputLevel();
 
     /** Eager forwarder; see {@link #getOutputLevel()}. */
@@ -185,7 +186,7 @@ public interface MinimalJavadocOptions {
     MinimalJavadocOptions verbose();
 
     @Internal
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isVerbose", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isVerbose", originalType = boolean.class))
     Provider<Boolean> getVerbose();
 
     /**
@@ -197,7 +198,7 @@ public interface MinimalJavadocOptions {
     MinimalJavadocOptions quiet();
 
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isBreakIterator", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isBreakIterator", originalType = boolean.class))
     Property<Boolean> getBreakIterator();
 
     /** Eager forwarder; see {@link #getBreakIterator()}. */
@@ -217,7 +218,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getLocale"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLocale"))
     Property<String> getLocale();
 
     /** Eager forwarder; see {@link #getLocale()}. */
@@ -229,7 +230,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getEncoding"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEncoding"))
     Property<String> getEncoding();
 
     /** Eager forwarder; see {@link #getEncoding()}. */
@@ -241,7 +242,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getJFlags"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getJFlags"))
     ListProperty<String> getJFlags();
 
     /** Eager forwarder; see {@link #getJFlags()}. */
@@ -265,7 +266,7 @@ public interface MinimalJavadocOptions {
     MinimalJavadocOptions optionFiles(File... argumentFiles);
 
     @Internal
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getDestinationDirectory"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDestinationDirectory"))
     DirectoryProperty getDestinationDirectory();
 
     /** Eager forwarder; see {@link #getDestinationDirectory()}. */
@@ -277,7 +278,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getWindowTitle"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getWindowTitle"))
     Property<String> getWindowTitle();
 
     /** Eager forwarder; see {@link #getWindowTitle()}. */
@@ -289,7 +290,7 @@ public interface MinimalJavadocOptions {
 
     @Input
     @Optional
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getHeader"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getHeader"))
     Property<String> getHeader();
 
     /** Eager forwarder; see {@link #getHeader()}. */
@@ -302,7 +303,7 @@ public interface MinimalJavadocOptions {
     void write(File outputFile) throws IOException;
 
     @Internal
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getSourceNames"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSourceNames"))
     ListProperty<String> getSourceNames();
 
     /** Eager forwarder; see {@link #getSourceNames()}. */

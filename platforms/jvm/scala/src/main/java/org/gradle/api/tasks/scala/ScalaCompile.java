@@ -31,13 +31,14 @@ import org.gradle.initialization.ClassLoaderRegistry;
 import org.gradle.initialization.layout.ProjectCacheDir;
 import org.gradle.internal.classloader.ClasspathHasher;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedGetter;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.language.scala.tasks.AbstractScalaCompile;
 import org.gradle.process.internal.JavaForkOptionsFactory;
 import org.gradle.process.internal.worker.child.WorkerDirectoryProvider;
 import org.gradle.workers.internal.ActionExecutionSpecFactory;
 import org.gradle.workers.internal.WorkerDaemonFactory;
 
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * Compiles Scala source files, and optionally, Java source files.
@@ -57,7 +58,7 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * Returns the classpath to use to load the Scala compiler.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getScalaClasspath"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getScalaClasspath"))
     public abstract ConfigurableFileCollection getScalaClasspath();
 
     /** Eager forwarder; see {@link #getScalaClasspath()}. */
@@ -71,7 +72,7 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * @since 6.4
      */
     @Classpath
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getScalaCompilerPlugins"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getScalaCompilerPlugins"))
     public abstract ConfigurableFileCollection getScalaCompilerPlugins();
 
     /**
@@ -103,7 +104,7 @@ public abstract class ScalaCompile extends AbstractScalaCompile {
      * Returns the classpath to use to load the Zinc incremental compiler. This compiler in turn loads the Scala compiler.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getZincClasspath"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getZincClasspath"))
     public abstract ConfigurableFileCollection getZincClasspath();
 
     /** Eager forwarder; see {@link #getZincClasspath()}. */

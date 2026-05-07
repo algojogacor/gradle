@@ -55,7 +55,7 @@ import org.gradle.internal.UncheckedException;
 import org.gradle.internal.file.Deleter;
 import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedGetter;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ToBeReplacedByLazyProperty;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
@@ -72,6 +72,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.gradle.util.internal.GUtil.isTrue;
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * <p>Generates HTML API documentation for Java classes.</p>
@@ -248,7 +249,7 @@ public abstract class Javadoc extends SourceTask {
      * @return The directory.
      */
     @Internal
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getDestinationDir"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDestinationDir"))
     public abstract DirectoryProperty getDestinationDir();
 
     /**
@@ -268,7 +269,7 @@ public abstract class Javadoc extends SourceTask {
      * Returns the amount of memory allocated to this task.
      */
     @Internal
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getMaxMemory"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMaxMemory"))
     public abstract Property<String> getMaxMemory();
 
     /**
@@ -287,7 +288,7 @@ public abstract class Javadoc extends SourceTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getTitle"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getTitle"))
     public abstract Property<String> getTitle();
 
     /**
@@ -303,7 +304,7 @@ public abstract class Javadoc extends SourceTask {
      * @return The classpath.
      */
     @Classpath
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getClasspath"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getClasspath"))
     public abstract ConfigurableFileCollection getClasspath();
 
     /**
@@ -359,7 +360,7 @@ public abstract class Javadoc extends SourceTask {
      * this task will fail on Javadoc error. When {@code false}, this task will ignore Javadoc errors.
      */
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isFailOnError", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isFailOnError", originalType = boolean.class))
     public abstract Property<Boolean> getFailOnError();
 
     /** Eager forwarder; see {@link #getFailOnError()}. */
@@ -373,7 +374,7 @@ public abstract class Javadoc extends SourceTask {
     }
 
     @Internal
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getOptionsFile"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOptionsFile"))
     public Provider<RegularFile> getOptionsFile() {
         return optionsFile;
     }
@@ -387,7 +388,7 @@ public abstract class Javadoc extends SourceTask {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getExecutable"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getExecutable"))
     public abstract Property<String> getExecutable();
 
     /** Eager forwarder; see {@link #getExecutable()}. */

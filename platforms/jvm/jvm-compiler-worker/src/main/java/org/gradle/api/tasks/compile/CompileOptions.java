@@ -38,7 +38,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.api.tasks.OutputDirectory;
 import org.gradle.api.tasks.PathSensitive;
 import org.gradle.api.tasks.PathSensitivity;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedGetter;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedDeprecation.RemovedIn;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
@@ -50,6 +50,7 @@ import java.io.File;
 import java.io.Serializable;
 import java.util.List;
 
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * Main options for Java compilation.
@@ -74,7 +75,7 @@ public abstract class CompileOptions implements Serializable {
      * Sets whether to fail the build when compilation fails. Defaults to {@code true}.
      */
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isFailOnError", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isFailOnError", originalType = boolean.class))
     public abstract Property<Boolean> getFailOnError();
 
     /**
@@ -93,7 +94,7 @@ public abstract class CompileOptions implements Serializable {
      * Tells whether to produce verbose output. Defaults to {@code false}.
      */
     @Console
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isVerbose", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isVerbose", originalType = boolean.class))
     public abstract Property<Boolean> getVerbose();
 
     /**
@@ -112,7 +113,7 @@ public abstract class CompileOptions implements Serializable {
      * Tells whether to log the files to be compiled. Defaults to {@code false}.
      */
     @Console
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isListFiles", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isListFiles", originalType = boolean.class))
     public abstract Property<Boolean> getListFiles();
 
     /**
@@ -131,7 +132,7 @@ public abstract class CompileOptions implements Serializable {
      * Tells whether to log details of usage of deprecated members or classes. Defaults to {@code false}.
      */
     @Console
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isDeprecation", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isDeprecation", originalType = boolean.class))
     public abstract Property<Boolean> getDeprecation();
 
     /**
@@ -153,7 +154,7 @@ public abstract class CompileOptions implements Serializable {
      * Tells whether to log warning messages. The default is {@code true}.
      */
     @Console
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isWarnings", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isWarnings", originalType = boolean.class))
     public abstract Property<Boolean> getWarnings();
 
     /**
@@ -177,7 +178,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getEncoding"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEncoding"))
     public abstract Property<String> getEncoding();
 
     /**
@@ -193,7 +194,7 @@ public abstract class CompileOptions implements Serializable {
      * to {@code true}. See {@link DebugOptions#getDebugLevel()} for which debugging information will be generated.
      */
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isDebug", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isDebug", originalType = boolean.class))
     public abstract Property<Boolean> getDebug();
 
     /**
@@ -234,7 +235,7 @@ public abstract class CompileOptions implements Serializable {
      * Defaults to {@code false}.
      */
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isFork", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isFork", originalType = boolean.class))
     public abstract Property<Boolean> getFork();
 
     /**
@@ -278,7 +279,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @CompileClasspath
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getBootstrapClasspath"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getBootstrapClasspath"))
     public abstract ConfigurableFileCollection getBootstrapClasspath();
 
     /**
@@ -295,7 +296,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getExtensionDirs"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getExtensionDirs"))
     public abstract Property<String> getExtensionDirs();
 
     /**
@@ -318,7 +319,7 @@ public abstract class CompileOptions implements Serializable {
      * are ignored.
      */
     @Input
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getCompilerArgs"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCompilerArgs"))
     public abstract ListProperty<String> getCompilerArgs();
 
     /**
@@ -335,7 +336,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 4.5
      */
     @Internal
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getAllCompilerArgs"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAllCompilerArgs"))
     public Provider<List<String>> getAllCompilerArgs() {
         return getCompilerArgs().zip(getCompilerArgumentProviders(), (args, argProviders) -> {
             ImmutableList.Builder<String> builder = ImmutableList.builder();
@@ -353,7 +354,7 @@ public abstract class CompileOptions implements Serializable {
      * @since 4.5
      */
     @Nested
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getCompilerArgumentProviders"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getCompilerArgumentProviders"))
     public abstract ListProperty<CommandLineArgumentProvider> getCompilerArgumentProviders();
 
     /** Eager forwarder; see {@link #getCompilerArgumentProviders()}. */
@@ -366,7 +367,7 @@ public abstract class CompileOptions implements Serializable {
      *
      */
     @Internal
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "isIncremental", originalType = boolean.class))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isIncremental", originalType = boolean.class))
     public abstract Property<Boolean> getIncremental();
 
     /**
@@ -418,7 +419,7 @@ public abstract class CompileOptions implements Serializable {
     @IgnoreEmptyDirectories
     @PathSensitive(PathSensitivity.RELATIVE)
     @InputFiles
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getSourcepath"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSourcepath"))
     public abstract ConfigurableFileCollection getSourcepath();
 
     /**
@@ -438,7 +439,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @Classpath
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getAnnotationProcessorPath"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAnnotationProcessorPath"))
     public abstract ConfigurableFileCollection getAnnotationProcessorPath();
 
     /**
@@ -491,7 +492,7 @@ public abstract class CompileOptions implements Serializable {
      */
     @Optional
     @OutputDirectory
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getAnnotationProcessorGeneratedSourcesDirectory"), deprecation = @ReplacedDeprecation(removedIn = RemovedIn.GRADLE9))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAnnotationProcessorGeneratedSourcesDirectory"), deprecation = @ReplacedDeprecation(removedIn = RemovedIn.GRADLE9))
     public abstract DirectoryProperty getGeneratedSourceOutputDirectory();
 
     /**

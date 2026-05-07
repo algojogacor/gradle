@@ -17,8 +17,9 @@ package org.gradle.plugins.ear.descriptor;
 
 import org.gradle.api.provider.Property;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedGetter;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * A module element in a deployment descriptor like application.xml that has a web child element.
@@ -28,7 +29,7 @@ public interface EarWebModule extends EarModule {
     /**
      * The context-root element specifies the context root of a web application.
      */
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getContextRoot"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getContextRoot"))
     Property<String> getContextRoot();
 
     /** Eager forwarder; see {@link #getContextRoot()}. */

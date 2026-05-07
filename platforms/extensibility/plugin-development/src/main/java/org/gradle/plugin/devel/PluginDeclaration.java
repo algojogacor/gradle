@@ -21,8 +21,9 @@ import org.gradle.api.provider.Property;
 import org.gradle.api.provider.SetProperty;
 import org.gradle.internal.instrumentation.api.annotations.NotToBeReplacedByLazyProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.internal.instrumentation.api.annotations.ReplacedGetter;
+import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 
+import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
  * Describes a Gradle plugin under development.
@@ -44,7 +45,7 @@ public abstract class PluginDeclaration implements Named {
         return name;
     }
 
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getId"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getId"))
     public abstract Property<String> getId();
 
     /** Eager forwarder; see {@link #getId()}. */
@@ -52,7 +53,7 @@ public abstract class PluginDeclaration implements Named {
         getId().set(id);
     }
 
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getImplementationClass"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getImplementationClass"))
     public abstract Property<String> getImplementationClass();
 
     /** Eager forwarder; see {@link #getImplementationClass()}. */
@@ -68,7 +69,7 @@ public abstract class PluginDeclaration implements Named {
      *
      * @since 4.10
      */
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getDisplayName"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDisplayName"))
     public abstract Property<String> getDisplayName();
 
     /**
@@ -91,7 +92,7 @@ public abstract class PluginDeclaration implements Named {
      *
      * @since 4.10
      */
-    @ReplacesEagerProperty(replacedGetters = @ReplacedGetter(name = "getDescription"))
+    @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDescription"))
     public abstract Property<String> getDescription();
 
     /**

@@ -25,10 +25,17 @@ import java.lang.annotation.Target;
 
 @Retention(RetentionPolicy.CLASS)
 @Target({ElementType.ANNOTATION_TYPE})
-public @interface ReplacedGetter {
+public @interface ReplacedAccessor {
+
+    enum AccessorType {
+        GETTER,
+        SETTER
+    }
+
+    AccessorType value();
 
     /**
-     * The name of the getter, e.g. {@code getDestinationDir}
+     * The name of the accessor, e.g. `getDestinationDir` or `setDestinationDir`
      */
     String name();
 
@@ -36,4 +43,9 @@ public @interface ReplacedGetter {
      * See {@link ReplacesEagerProperty#originalType()}
      */
     Class<?> originalType() default DefaultValue.class;
+
+    /**
+     * See {@link ReplacesEagerProperty#fluentSetter()}
+     */
+    boolean fluentSetter() default false;
 }

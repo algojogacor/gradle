@@ -52,9 +52,9 @@ public @interface ReplacesEagerProperty {
     BinaryCompatibility binaryCompatibility() default ACCESSORS_REMOVED;
 
     /**
-     * Getters that are replaced by the property
+     * Accessors that are replaced by the property
      */
-    ReplacedGetter[] replacedGetters() default {};
+    ReplacedAccessor[] replacedAccessors() default {};
 
     /**
      * Deprecation configuration for the replaced accessors
