@@ -91,6 +91,8 @@ import org.gradle.internal.Actions;
 import org.gradle.internal.Cast;
 import org.gradle.internal.Factories;
 import org.gradle.internal.Factory;
+import org.gradle.api.internal.FeaturePreviews;
+import org.gradle.internal.buildoption.FeatureFlags;
 import org.gradle.internal.buildoption.InternalOption;
 import org.gradle.internal.buildoption.InternalOptions;
 import org.gradle.internal.buildtree.BuildModelParameters;
@@ -263,12 +265,19 @@ public abstract class DefaultProject extends AbstractPluginAware implements Proj
 
         @Nullable HierarchicalDynamicObject parentInherited = services.get(CrossProjectModelAccess.class).parentProjectDynamicInheritedScope(owner);
         if (parentInherited != null) {
-            extensibleDynamicObject.setParent(parentInherited);
-            extensibleDynamicObject.setFailOnParentAccess(services.get(InternalOptions.class).getBoolean(FAIL_ON_PARENT_PROPERTY_LOOKUP));
-            // Suppress the Vintage deprecation under Isolated Projects: IP already reports a
-            // cross-project access violation for the same lookup, so emitting both would be
-            // duplicative.
-            extensibleDynamicObject.setDeprecateParentAccess(!services.get(BuildModelParameters.class).isIsolatedProjects());
+            // The NO_IMPLICIT_PARENT_PROPERTY_LOOKUP feature preview opts the build into the
+            // Gradle 10 behavior early: don't wire the parent at all, so neither the deprecation
+            // (Vintage) nor the violation (IP) can fire. Both rely on the parent walk that this
+            // skips.
+            boolean noImplicitParentLookup = services.get(FeatureFlags.class).isEnabled(FeaturePreviews.Feature.NO_IMPLICIT_PARENT_PROPERTY_LOOKUP);
+            if (!noImplicitParentLookup) {
+                extensibleDynamicObject.setParent(parentInherited);
+                extensibleDynamicObject.setFailOnParentAccess(services.get(InternalOptions.class).getBoolean(FAIL_ON_PARENT_PROPERTY_LOOKUP));
+                // Suppress the Vintage deprecation under Isolated Projects: IP already reports a
+                // cross-project access violation for the same lookup, so emitting both would be
+                // duplicative.
+                extensibleDynamicObject.setDeprecateParentAccess(!services.get(BuildModelParameters.class).isIsolatedProjects());
+            }
         }
         extensibleDynamicObject.addObject(taskContainer.getTasksAsDynamicObject(), ExtensibleDynamicObject.Location.AfterConvention);
 
