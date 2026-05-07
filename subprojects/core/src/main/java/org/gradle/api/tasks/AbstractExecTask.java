@@ -22,6 +22,7 @@ import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
+import org.gradle.internal.instrumentation.api.annotations.MigratedFromEagerProperty;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecResult;
 import org.gradle.process.ExecSpec;
@@ -110,6 +111,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Optional
     @Input
     @Override
+    @MigratedFromEagerProperty
     public ListProperty<String> getArgs() {
         return execSpec.getArgs();
     }
@@ -229,6 +231,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Internal
     @Override
+    @MigratedFromEagerProperty
     public Property<InputStream> getStandardInput() {
         return execSpec.getStandardInput();
     }
@@ -247,6 +250,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Internal
     @Override
+    @MigratedFromEagerProperty
     public Property<OutputStream> getStandardOutput() {
         return execSpec.getStandardOutput();
     }
@@ -265,6 +269,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Internal
     @Override
+    @MigratedFromEagerProperty
     public Property<OutputStream> getErrorOutput() {
         return execSpec.getErrorOutput();
     }
@@ -283,6 +288,7 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      */
     @Input
     @Override
+    @MigratedFromEagerProperty
     public Property<Boolean> getIgnoreExitValue() {
         return execSpec.getIgnoreExitValue();
     }

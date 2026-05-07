@@ -19,6 +19,7 @@ import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType;
+import org.gradle.internal.instrumentation.api.annotations.MigratedFromEagerProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 
 import java.util.List;
@@ -32,6 +33,7 @@ public interface ExecSpec extends BaseExecSpec {
      * {@inheritDoc}
      */
     @Override
+    @MigratedFromEagerProperty
     Provider<List<String>> getCommandLine();
 
     /**
