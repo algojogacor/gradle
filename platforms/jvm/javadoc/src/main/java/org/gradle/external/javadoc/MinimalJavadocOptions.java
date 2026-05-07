@@ -33,6 +33,7 @@ import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.process.ExecSpec;
+import org.jspecify.annotations.Nullable;
 
 import java.io.File;
 import java.io.IOException;
@@ -49,10 +50,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOverview"))
     Property<String> getOverview();
 
-    /** Eager forwarder; see {@link #getOverview()}. */
-    default void setOverview(String overview) {
-        getOverview().set(overview);
-    }
+    void setOverview(@Nullable String overview);
 
     MinimalJavadocOptions overview(String overview);
 
@@ -61,10 +59,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getMemberLevel"))
     Property<JavadocMemberLevel> getMemberLevel();
 
-    /** Eager forwarder; see {@link #getMemberLevel()}. */
-    default void setMemberLevel(JavadocMemberLevel memberLevel) {
-        getMemberLevel().set(memberLevel);
-    }
+    void setMemberLevel(@Nullable JavadocMemberLevel memberLevel);
 
     MinimalJavadocOptions showFromPublic();
 
@@ -81,10 +76,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDoclet"))
     Property<String> getDoclet();
 
-    /** Eager forwarder; see {@link #getDoclet()}. */
-    default void setDoclet(String doclet) {
-        getDoclet().set(doclet);
-    }
+    void setDoclet(@Nullable String docletClass);
 
     MinimalJavadocOptions doclet(String docletClass);
 
@@ -92,10 +84,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.DocletpathAdapter.class)
     ConfigurableFileCollection getDocletpath();
 
-    /** Eager forwarder; see {@link #getDocletpath()}. */
-    default void setDocletpath(List<File> docletpath) {
-        getDocletpath().setFrom(docletpath);
-    }
+    void setDocletpath(List<File> docletpath);
 
     MinimalJavadocOptions docletpath(File... docletpath);
 
@@ -104,10 +93,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSource"))
     Property<String> getSource();
 
-    /** Eager forwarder; see {@link #getSource()}. */
-    default void setSource(String source) {
-        getSource().set(source);
-    }
+    void setSource(@Nullable String source);
 
     MinimalJavadocOptions source(String source);
 
@@ -115,10 +101,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.ClasspathAdapter.class)
     ConfigurableFileCollection getClasspath();
 
-    /** Eager forwarder; see {@link #getClasspath()}. */
-    default void setClasspath(List<File> classpath) {
-        getClasspath().setFrom(classpath);
-    }
+    void setClasspath(List<File> classpath);
 
     /**
      * The --module-path.
@@ -134,9 +117,7 @@ public interface MinimalJavadocOptions {
      *
      * @since 6.4
      */
-    default void setModulePath(List<File> modulePath) {
-        getModulePath().setFrom(modulePath);
-    }
+    void setModulePath(List<File> modulePath);
 
     /**
      * The --module-path.
@@ -153,10 +134,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.BootclasspathAdapter.class)
     ConfigurableFileCollection getBootClasspath();
 
-    /** Eager forwarder; see {@link #getBootClasspath()}. */
-    default void setBootClasspath(List<File> bootClasspath) {
-        getBootClasspath().setFrom(bootClasspath);
-    }
+    void setBootClasspath(List<File> bootClasspath);
 
     MinimalJavadocOptions bootClasspath(File... bootClasspath);
 
@@ -167,10 +145,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.ExtDirsAdapter.class)
     ConfigurableFileCollection getExtDirs();
 
-    /** Eager forwarder; see {@link #getExtDirs()}. */
-    default void setExtDirs(List<File> extDirs) {
-        getExtDirs().setFrom(extDirs);
-    }
+    void setExtDirs(@Nullable List<File> extDirs);
 
     MinimalJavadocOptions extDirs(File... extDirs);
 
@@ -178,10 +153,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getOutputLevel"))
     Property<JavadocOutputLevel> getOutputLevel();
 
-    /** Eager forwarder; see {@link #getOutputLevel()}. */
-    default void setOutputLevel(JavadocOutputLevel outputLevel) {
-        getOutputLevel().set(outputLevel);
-    }
+    void setOutputLevel(JavadocOutputLevel outputLevel);
 
     MinimalJavadocOptions verbose();
 
@@ -201,10 +173,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "isBreakIterator", originalType = boolean.class))
     Property<Boolean> getBreakIterator();
 
-    /** Eager forwarder; see {@link #getBreakIterator()}. */
-    default void setBreakIterator(boolean breakIterator) {
-        getBreakIterator().set(breakIterator);
-    }
+    void setBreakIterator(boolean breakIterator);
 
     /**
      * This method exists only for Kotlin source backward compatibility.
@@ -221,10 +190,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLocale"))
     Property<String> getLocale();
 
-    /** Eager forwarder; see {@link #getLocale()}. */
-    default void setLocale(String locale) {
-        getLocale().set(locale);
-    }
+    void setLocale(@Nullable String locale);
 
     MinimalJavadocOptions locale(String locale);
 
@@ -233,10 +199,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getEncoding"))
     Property<String> getEncoding();
 
-    /** Eager forwarder; see {@link #getEncoding()}. */
-    default void setEncoding(String encoding) {
-        getEncoding().set(encoding);
-    }
+    void setEncoding(@Nullable String encoding);
 
     MinimalJavadocOptions encoding(String encoding);
 
@@ -245,10 +208,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getJFlags"))
     ListProperty<String> getJFlags();
 
-    /** Eager forwarder; see {@link #getJFlags()}. */
-    default void setJFlags(List<String> jFlags) {
-        getJFlags().set(jFlags);
-    }
+    void setJFlags(@Nullable List<String> jFlags);
 
     MinimalJavadocOptions jFlags(String... jFlags);
 
@@ -258,10 +218,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(adapter = MinimalJavadocOptionsAdapters.OptionFilesAdapter.class)
     ConfigurableFileCollection getOptionFiles();
 
-    /** Eager forwarder; see {@link #getOptionFiles()}. */
-    default void setOptionFiles(List<File> optionFiles) {
-        getOptionFiles().setFrom(optionFiles);
-    }
+    void setOptionFiles(@Nullable List<File> optionFiles);
 
     MinimalJavadocOptions optionFiles(File... argumentFiles);
 
@@ -269,10 +226,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDestinationDirectory"))
     DirectoryProperty getDestinationDirectory();
 
-    /** Eager forwarder; see {@link #getDestinationDirectory()}. */
-    default void setDestinationDirectory(File destinationDirectory) {
-        getDestinationDirectory().set(destinationDirectory);
-    }
+    void setDestinationDirectory(@Nullable File destinationDirectory);
 
     MinimalJavadocOptions destinationDirectory(File directory);
 
@@ -281,10 +235,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getWindowTitle"))
     Property<String> getWindowTitle();
 
-    /** Eager forwarder; see {@link #getWindowTitle()}. */
-    default void setWindowTitle(String windowTitle) {
-        getWindowTitle().set(windowTitle);
-    }
+    void setWindowTitle(@Nullable String windowTitle);
 
     StandardJavadocDocletOptions windowTitle(String windowTitle);
 
@@ -293,10 +244,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getHeader"))
     Property<String> getHeader();
 
-    /** Eager forwarder; see {@link #getHeader()}. */
-    default void setHeader(String header) {
-        getHeader().set(header);
-    }
+    void setHeader(@Nullable String header);
 
     StandardJavadocDocletOptions header(String header);
 
@@ -306,10 +254,7 @@ public interface MinimalJavadocOptions {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSourceNames"))
     ListProperty<String> getSourceNames();
 
-    /** Eager forwarder; see {@link #getSourceNames()}. */
-    default void setSourceNames(List<String> sourceNames) {
-        getSourceNames().set(sourceNames);
-    }
+    void setSourceNames(@Nullable List<String> sourceNames);
 
     MinimalJavadocOptions sourceNames(String... sourceNames);
 

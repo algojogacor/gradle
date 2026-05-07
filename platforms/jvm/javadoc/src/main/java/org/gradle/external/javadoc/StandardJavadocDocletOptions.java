@@ -46,6 +46,7 @@ import org.gradle.internal.Cast;
 import org.gradle.internal.instrumentation.api.annotations.BytecodeUpgrade;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
+import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
 import java.io.File;
@@ -161,6 +162,11 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Override
     public abstract DirectoryProperty getDestinationDirectory();
+
+    @Override
+    public void setDestinationDirectory(@Nullable File destinationDirectory) {
+        getDestinationDirectory().set(destinationDirectory);
+    }
 
     @Override
     public StandardJavadocDocletOptions destinationDirectory(File destinationDirectory) {
@@ -321,6 +327,11 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
     public abstract Property<String> getWindowTitle();
 
     @Override
+    public void setWindowTitle(@Nullable String windowTitle) {
+        getWindowTitle().set(windowTitle);
+    }
+
+    @Override
     public StandardJavadocDocletOptions windowTitle(String windowTitle) {
         getWindowTitle().set(windowTitle);
         return this;
@@ -336,6 +347,11 @@ public abstract class StandardJavadocDocletOptions extends CoreJavadocOptions im
      */
     @Override
     public abstract Property<String> getHeader();
+
+    @Override
+    public void setHeader(@Nullable String header) {
+        getHeader().set(header);
+    }
 
     @Override
     public StandardJavadocDocletOptions header(String header) {

@@ -16,6 +16,7 @@
 
 package org.gradle.process.internal;
 
+import org.gradle.api.file.FileCollection;
 import org.gradle.api.internal.file.FileCollectionFactory;
 import org.gradle.api.internal.lambdas.SerializableLambdas;
 import org.gradle.api.jvm.ModularitySpec;
@@ -27,10 +28,14 @@ import org.gradle.internal.Factory;
 import org.gradle.internal.file.PathToFileResolver;
 import org.gradle.internal.jvm.DefaultModularitySpec;
 import org.gradle.internal.jvm.JavaModuleDetector;
+import org.gradle.process.BaseExecSpec;
+import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.JavaExecSpec;
 import org.jspecify.annotations.Nullable;
 
 import javax.inject.Inject;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -64,6 +69,60 @@ public abstract class DefaultJavaExecSpec extends DefaultJavaForkOptions impleme
         this.modularity = objectFactory.newInstance(DefaultModularitySpec.class);
         this.javaModuleDetector = javaModuleDetector.create();
         getIgnoreExitValue().convention(false);
+    }
+
+    // BaseExecSpec setters (not provided by DefaultJavaForkOptions)
+    @Override
+    public BaseExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
+        getIgnoreExitValue().set(ignoreExitValue);
+        return this;
+    }
+
+    @Override
+    public BaseExecSpec setStandardInput(InputStream standardInput) {
+        getStandardInput().set(standardInput);
+        return this;
+    }
+
+    @Override
+    public BaseExecSpec setStandardOutput(OutputStream standardOutput) {
+        getStandardOutput().set(standardOutput);
+        return this;
+    }
+
+    @Override
+    public BaseExecSpec setErrorOutput(OutputStream errorOutput) {
+        getErrorOutput().set(errorOutput);
+        return this;
+    }
+
+    // JavaExecSpec setters
+    @Override
+    public void setMain(String main) {
+        getMainClass().set(main);
+    }
+
+    @Override
+    public JavaExecSpec setArgs(List<String> args) {
+        return setArgs((Iterable<?>) args);
+    }
+
+    @Override
+    public JavaExecSpec setArgs(Iterable<?> args) {
+        getArgs().empty();
+        args(args);
+        return this;
+    }
+
+    @Override
+    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
+        getArgumentProviders().set(argumentProviders);
+    }
+
+    @Override
+    public JavaExecSpec setClasspath(FileCollection classpath) {
+        getClasspath().setFrom(classpath);
+        return this;
     }
 
     public void copyTo(JavaExecSpec targetSpec) {

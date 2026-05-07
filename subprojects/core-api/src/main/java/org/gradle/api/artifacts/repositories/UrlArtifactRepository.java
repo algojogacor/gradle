@@ -43,9 +43,7 @@ public interface UrlArtifactRepository {
      *
      * @param url The base URL.
      */
-    default void setUrl(URI url) {
-        getUrl().set(url);
-    }
+    void setUrl(URI url);
 
     /**
      * Sets the base URL of this repository.
@@ -77,9 +75,7 @@ public interface UrlArtifactRepository {
      *
      * @see #isAllowInsecureProtocol()
      */
-    default void setAllowInsecureProtocol(boolean allowInsecureProtocol) {
-        getAllowInsecureProtocol().set(allowInsecureProtocol);
-    }
+    void setAllowInsecureProtocol(boolean allowInsecureProtocol);
 
     /**
      * Added for Kotlin source compatibility.

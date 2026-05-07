@@ -54,9 +54,7 @@ public interface VersionControlRepository {
      *
      * @param rootDir The root directory of the build, relative to the root of this repository.
      */
-    default void setRootDir(String rootDir) {
-        getRootDir().set(rootDir);
-    }
+    void setRootDir(String rootDir);
 
     /**
      * Defines the plugins to be injected into the build.

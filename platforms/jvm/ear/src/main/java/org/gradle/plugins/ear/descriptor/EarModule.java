@@ -33,10 +33,7 @@ public interface EarModule {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getPath"))
     Property<String> getPath();
 
-    /** Eager forwarder; see {@link #getPath()}. */
-    default void setPath(String path) {
-        getPath().set(path);
-    }
+    void setPath(String path);
 
     /**
      * The alt-dd element specifies an optional URI to the post-assembly version of the deployment descriptor file for a
@@ -47,10 +44,7 @@ public interface EarModule {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getAltDeployDescriptor"))
     Property<String> getAltDeployDescriptor();
 
-    /** Eager forwarder; see {@link #getAltDeployDescriptor()}. */
-    default void setAltDeployDescriptor(String altDeployDescriptor) {
-        getAltDeployDescriptor().set(altDeployDescriptor);
-    }
+    void setAltDeployDescriptor(String altDeployDescriptor);
 
     /**
      * Convert this object to an XML Node (or two nodes if altDeployDescriptor is not null).

@@ -38,9 +38,7 @@ public interface MavenArtifact extends PublicationArtifact {
      * Sets the extension used to publish the artifact file.
      * @param extension The extension.
      */
-    default void setExtension(String extension) {
-        getExtension().set(extension);
-    }
+    void setExtension(String extension);
 
     /**
      * The classifier used to publish the artifact file.
@@ -54,7 +52,5 @@ public interface MavenArtifact extends PublicationArtifact {
      * Sets the classifier used to publish the artifact file.
      * @param classifier The classifier.
      */
-    default void setClassifier(String classifier) {
-        getClassifier().set(classifier);
-    }
+    void setClassifier(String classifier);
 }

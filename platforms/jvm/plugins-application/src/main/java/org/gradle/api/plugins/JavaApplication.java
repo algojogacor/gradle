@@ -53,9 +53,7 @@ public interface JavaApplication {
     /**
      * The name of the application.
      */
-    default void setApplicationName(String applicationName) {
-        getApplicationName().set(applicationName);
-    }
+    void setApplicationName(String applicationName);
 
     /**
      * The name of the application's Java module if it should run as a module.
@@ -80,9 +78,7 @@ public interface JavaApplication {
     /**
      * Array of string arguments to pass to the JVM when running the application
      */
-    default void setApplicationDefaultJvmArgs(Iterable<String> applicationDefaultJvmArgs) {
-        getApplicationDefaultJvmArgs().set(applicationDefaultJvmArgs);
-    }
+    void setApplicationDefaultJvmArgs(Iterable<String> applicationDefaultJvmArgs);
 
     /**
      * Directory to place executables in
@@ -93,9 +89,7 @@ public interface JavaApplication {
     /**
      * Directory to place executables in
      */
-    default void setExecutableDir(String executableDir) {
-        getExecutableDir().set(executableDir);
-    }
+    void setExecutableDir(String executableDir);
 
     /**
      * <p>The specification of the contents of the distribution.</p>

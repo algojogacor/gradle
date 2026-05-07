@@ -42,27 +42,21 @@ public interface ExecSpec extends BaseExecSpec {
      * @param args the command plus the args to be executed
      * @since 4.0
      */
-    default void setCommandLine(List<String> args) {
-        commandLine(args);
-    }
+    void setCommandLine(List<String> args);
 
     /**
      * Sets the full command line, including the executable to be executed plus its arguments.
      *
      * @param args the command plus the args to be executed
      */
-    default void setCommandLine(Object... args) {
-        commandLine(args);
-    }
+    void setCommandLine(Object... args);
 
     /**
      * Sets the full command line, including the executable to be executed plus its arguments.
      *
      * @param args the command plus the args to be executed
      */
-    default void setCommandLine(Iterable<?> args) {
-        commandLine(args);
-    }
+    void setCommandLine(Iterable<?> args);
 
     /**
      * Sets the full command line, including the executable to be executed plus its arguments.
@@ -109,9 +103,7 @@ public interface ExecSpec extends BaseExecSpec {
      * @return this
      * @since 4.0
      */
-    default ExecSpec setArgs(List<String> args) {
-        return setArgs((Iterable<?>) args);
-    }
+    ExecSpec setArgs(List<String> args);
 
     /**
      * Sets the arguments for the command to be executed.
@@ -119,11 +111,7 @@ public interface ExecSpec extends BaseExecSpec {
      * @param args args for the command
      * @return this
      */
-    default ExecSpec setArgs(Iterable<?> args) {
-        getArgs().empty();
-        args(args);
-        return this;
-    }
+    ExecSpec setArgs(Iterable<?> args);
 
     /**
      * Argument providers for the application.
@@ -134,7 +122,5 @@ public interface ExecSpec extends BaseExecSpec {
     ListProperty<CommandLineArgumentProvider> getArgumentProviders();
 
     /** Eager forwarder; see {@link #getArgumentProviders()}. */
-    default void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        getArgumentProviders().set(argumentProviders);
-    }
+    void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders);
 }

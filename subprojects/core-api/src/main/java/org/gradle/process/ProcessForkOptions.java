@@ -44,18 +44,14 @@ public interface ProcessForkOptions {
      * @param executable The executable. Must not be null.
      * @since 4.0
      */
-    default void setExecutable(String executable) {
-        getExecutable().set(executable);
-    }
+    void setExecutable(String executable);
 
     /**
      * Sets the name of the executable to use.
      *
      * @param executable The executable. Must not be null.
      */
-    default void setExecutable(Object executable) {
-        executable(executable);
-    }
+    void setExecutable(Object executable);
 
     /**
      * Sets the name of the executable to use.
@@ -79,9 +75,7 @@ public interface ProcessForkOptions {
      * @param dir The working directory. Must not be null.
      * @since 4.0
      */
-    default void setWorkingDir(File dir) {
-        getWorkingDir().set(dir);
-    }
+    void setWorkingDir(File dir);
 
     /**
      * Sets the working directory for the process. The supplied argument is evaluated as per {@link
@@ -89,9 +83,7 @@ public interface ProcessForkOptions {
      *
      * @param dir The working directory. Must not be null.
      */
-    default void setWorkingDir(Object dir) {
-        workingDir(dir);
-    }
+    void setWorkingDir(Object dir);
 
     /**
      * Sets the working directory for the process. The supplied argument is evaluated as per {@link
@@ -115,9 +107,7 @@ public interface ProcessForkOptions {
      *
      * @param environment The environment variables. Must not be null.
      */
-    default void setEnvironment(Map<String, ?> environment) {
-        getEnvironment().set(environment);
-    }
+    void setEnvironment(Map<String, ?> environment);
 
     /**
      * Adds some environment variables to the environment for this process.

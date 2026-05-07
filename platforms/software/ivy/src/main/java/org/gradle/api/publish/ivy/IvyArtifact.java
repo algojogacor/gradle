@@ -21,6 +21,7 @@ import org.gradle.api.publish.PublicationArtifact;
 import org.gradle.api.tasks.Optional;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
+import org.jspecify.annotations.Nullable;
 
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
@@ -39,9 +40,7 @@ public interface IvyArtifact extends PublicationArtifact {
      * Sets the name used to publish the artifact file.
      * @param name The name.
      */
-    default void setName(String name) {
-        getName().set(name);
-    }
+    void setName(String name);
 
     /**
      * The type used to publish the artifact file.
@@ -53,9 +52,7 @@ public interface IvyArtifact extends PublicationArtifact {
      * Sets the type used to publish the artifact file.
      * @param type The type.
      */
-    default void setType(String type) {
-        getType().set(type);
-    }
+    void setType(String type);
 
     /**
      * The extension used to publish the artifact file.
@@ -68,9 +65,7 @@ public interface IvyArtifact extends PublicationArtifact {
      * Sets the extension used to publish the artifact file.
      * @param extension The extension.
      */
-    default void setExtension(String extension) {
-        getExtension().set(extension);
-    }
+    void setExtension(String extension);
 
     /**
      * The classifier used to publish the artifact file.
@@ -84,9 +79,7 @@ public interface IvyArtifact extends PublicationArtifact {
      * Sets the classifier used to publish the artifact file.
      * @param classifier The classifier.
      */
-    default void setClassifier(String classifier) {
-        getClassifier().set(classifier);
-    }
+    void setClassifier(@Nullable String classifier);
 
     /**
      * A comma separated list of public configurations in which this artifact is published.
@@ -102,7 +95,5 @@ public interface IvyArtifact extends PublicationArtifact {
      * The '*' wildcard can be used to designate that the artifact is published in all public configurations.
      * @param conf The value of 'conf' for this artifact.
      */
-    default void setConf(String conf) {
-        getConf().set(conf);
-    }
+    void setConf(@Nullable String conf);
 }

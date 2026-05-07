@@ -41,9 +41,7 @@ public interface BuildCache {
     /**
      * Sets whether the build cache is enabled.
      */
-    default void setEnabled(boolean enabled) {
-        getEnabled().set(enabled);
-    }
+    void setEnabled(boolean enabled);
 
     /**
      * Controls whether the build cache is enabled.
@@ -62,9 +60,7 @@ public interface BuildCache {
     /**
      * Sets whether a given build can store outputs in the build cache.
      */
-    default void setPush(boolean push) {
-        getPush().set(push);
-    }
+    void setPush(boolean push);
 
     /**
      * Controls whether a given build can store outputs in the build cache.

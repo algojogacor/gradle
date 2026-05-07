@@ -59,9 +59,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param systemProperties The system properties. Must not be null.
      */
-    default void setSystemProperties(Map<String, ? extends Object> systemProperties) {
-        getSystemProperties().set(systemProperties);
-    }
+    void setSystemProperties(Map<String, ? extends Object> systemProperties);
 
     /**
      * Adds some system properties to use for the process.
@@ -99,9 +97,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param defaultCharacterEncoding The default character encoding. Use null to use {@link java.nio.charset.Charset#defaultCharset() this JVM's default charset}
      */
-    default void setDefaultCharacterEncoding(String defaultCharacterEncoding) {
-        getDefaultCharacterEncoding().set(defaultCharacterEncoding);
-    }
+    void setDefaultCharacterEncoding(String defaultCharacterEncoding);
 
     /**
      * Returns the minimum heap size for the process, if any.
@@ -120,9 +116,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param minHeapSize The minimum heap size. Use null for the default minimum heap size.
      */
-    default void setMinHeapSize(String minHeapSize) {
-        getMinHeapSize().set(minHeapSize);
-    }
+    void setMinHeapSize(String minHeapSize);
 
     /**
      * Returns the maximum heap size for the process, if any.
@@ -141,9 +135,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param maxHeapSize The heap size. Use null for the default maximum heap size.
      */
-    default void setMaxHeapSize(String maxHeapSize) {
-        getMaxHeapSize().set(maxHeapSize);
-    }
+    void setMaxHeapSize(String maxHeapSize);
 
     /**
      * The extra arguments to use to launch the JVM for the process.
@@ -162,9 +154,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @param arguments The arguments. Must not be null.
      * @since 4.0
      */
-    default void setJvmArgs(List<String> arguments) {
-        jvmArgs(arguments);
-    }
+    void setJvmArgs(List<String> arguments);
 
     /**
      * Sets the extra arguments to use to launch the JVM for the process. System properties
@@ -172,9 +162,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param arguments The arguments. Must not be null.
      */
-    default void setJvmArgs(Iterable<?> arguments) {
-        jvmArgs(arguments);
-    }
+    void setJvmArgs(Iterable<?> arguments);
 
     /**
      * Adds some arguments to use to launch the JVM for the process.
@@ -202,9 +190,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
     ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders();
 
     /** Eager forwarder; see {@link #getJvmArgumentProviders()}. */
-    default void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
-        getJvmArgumentProviders().set(jvmArgumentProviders);
-    }
+    void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders);
 
     /**
      * Returns the bootstrap classpath to use for the process. The default bootstrap classpath for the JVM is used when
@@ -222,9 +208,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param bootstrapClasspath The classpath. Must not be null. Can be empty.
      */
-    default void setBootstrapClasspath(FileCollection bootstrapClasspath) {
-        getBootstrapClasspath().setFrom(bootstrapClasspath);
-    }
+    void setBootstrapClasspath(FileCollection bootstrapClasspath);
 
     /**
      * Adds the given values to the end of the bootstrap classpath for the process.
@@ -247,9 +231,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param enableAssertions true to enable assertions, false to disable.
      */
-    default void setEnableAssertions(boolean enableAssertions) {
-        getEnableAssertions().set(enableAssertions);
-    }
+    void setEnableAssertions(boolean enableAssertions);
 
     /**
      * Determines whether debugging is enabled for the test process. When enabled — {@code debug = true} — the process
@@ -272,9 +254,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param debug true to enable debugging, false to disable.
      */
-    default void setDebug(boolean debug) {
-        getDebug().set(debug);
-    }
+    void setDebug(boolean debug);
 
     /**
      * Returns the Java Debug Wire Protocol properties for the process. If enabled then the {@code -agentlib:jdwp=...}
@@ -311,9 +291,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      * @param arguments The arguments. Must not be null.
      * @since 4.0
      */
-    default void setAllJvmArgs(List<String> arguments) {
-        JavaForkOptionsAdapters.AllJvmArgsAdapter.setAllJvmArgs(this, arguments);
-    }
+    void setAllJvmArgs(List<String> arguments);
 
     /**
      * Sets the full set of arguments to use to launch the JVM for the process. Overwrites any previously set system
@@ -321,9 +299,7 @@ public interface JavaForkOptions extends ProcessForkOptions {
      *
      * @param arguments The arguments. Must not be null.
      */
-    default void setAllJvmArgs(Iterable<?> arguments) {
-        JavaForkOptionsAdapters.AllJvmArgsAdapter.setAllJvmArgs(this, arguments);
-    }
+    void setAllJvmArgs(Iterable<?> arguments);
 
     /**
      * Copies these options to the given options.

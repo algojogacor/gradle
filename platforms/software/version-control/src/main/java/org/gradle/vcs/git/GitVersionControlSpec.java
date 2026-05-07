@@ -46,9 +46,7 @@ public interface GitVersionControlSpec extends VersionControlSpec {
     /**
      * Sets the URL of the repository.
      */
-    default void setUrl(URI url) {
-        getUrl().set(url);
-    }
+    void setUrl(URI url);
 
     /**
      * Sets the URL of the repository.

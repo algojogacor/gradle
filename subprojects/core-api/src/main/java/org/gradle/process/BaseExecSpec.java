@@ -44,10 +44,7 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @param ignoreExitValue whether a non-zero exit value is ignored, or an exception thrown
      * @return this
      */
-    default BaseExecSpec setIgnoreExitValue(boolean ignoreExitValue) {
-        getIgnoreExitValue().set(ignoreExitValue);
-        return this;
-    }
+    BaseExecSpec setIgnoreExitValue(boolean ignoreExitValue);
 
     /**
      * Added for Kotlin DSL source compatibility.
@@ -72,10 +69,7 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @param standardInput The standard input stream for the process. Must not be null.
      * @return this
      */
-    default BaseExecSpec setStandardInput(InputStream standardInput) {
-        getStandardInput().set(standardInput);
-        return this;
-    }
+    BaseExecSpec setStandardInput(InputStream standardInput);
 
     /**
      * Returns the output stream to consume standard output from the process executing the command. Defaults to {@code
@@ -93,10 +87,7 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @param standardOutput The standard output stream for the process. Must not be null.
      * @return this
      */
-    default BaseExecSpec setStandardOutput(OutputStream standardOutput) {
-        getStandardOutput().set(standardOutput);
-        return this;
-    }
+    BaseExecSpec setStandardOutput(OutputStream standardOutput);
 
     /**
      * Returns the output stream to consume standard error from the process executing the command. Default to {@code
@@ -114,10 +105,7 @@ public interface BaseExecSpec extends ProcessForkOptions {
      * @param errorOutput The standard output error stream for the process. Must not be null.
      * @return this
      */
-    default BaseExecSpec setErrorOutput(OutputStream errorOutput) {
-        getErrorOutput().set(errorOutput);
-        return this;
-    }
+    BaseExecSpec setErrorOutput(OutputStream errorOutput);
 
     /**
      * Returns the full command line, including the executable plus its arguments.

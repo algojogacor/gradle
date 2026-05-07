@@ -329,9 +329,7 @@ public interface IvyPublication extends Publication {
     /**
      * Sets the organisation for this publication.
      */
-    default void setOrganisation(String organisation) {
-        getOrganisation().set(organisation);
-    }
+    void setOrganisation(String organisation);
 
     /**
      * The module for this publication.
@@ -342,9 +340,7 @@ public interface IvyPublication extends Publication {
     /**
      * Sets the module for this publication.
      */
-    default void setModule(String module) {
-        getModule().set(module);
-    }
+    void setModule(String module);
 
     /**
      * The revision for this publication.
@@ -355,9 +351,7 @@ public interface IvyPublication extends Publication {
     /**
      * Sets the revision for this publication.
      */
-    default void setRevision(String revision) {
-        getRevision().set(revision);
-    }
+    void setRevision(String revision);
 
     /**
      * Configures the version mapping strategy.

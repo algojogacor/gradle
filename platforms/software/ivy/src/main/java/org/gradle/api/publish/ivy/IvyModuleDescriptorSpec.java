@@ -24,6 +24,7 @@ import org.gradle.api.tasks.Optional;
 import org.gradle.internal.HasInternalProtocol;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
+import org.jspecify.annotations.Nullable;
 
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
@@ -88,9 +89,7 @@ public interface IvyModuleDescriptorSpec {
     /**
      * Sets the status for this publication.
      */
-    default void setStatus(String status) {
-        getStatus().set(status);
-    }
+    void setStatus(@Nullable String status);
 
     /**
      * The branch for this publication
@@ -102,9 +101,7 @@ public interface IvyModuleDescriptorSpec {
     /**
      * Sets the branch for this publication
      */
-    default void setBranch(String branch) {
-        getBranch().set(branch);
-    }
+    void setBranch(@Nullable String branch);
 
     /**
      * Returns the extra info element spec for this publication

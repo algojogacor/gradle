@@ -52,10 +52,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getVersion"))
     Property<String> getVersion();
 
-    /** Eager forwarder; see {@link #getVersion()}. */
-    default void setVersion(String version) {
-        getVersion().set(version);
-    }
+    void setVersion(String version);
 
     /**
      * The application name. Optional. Only valid with version 6.
@@ -63,10 +60,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getApplicationName"))
     Property<String> getApplicationName();
 
-    /** Eager forwarder; see {@link #getApplicationName()}. */
-    default void setApplicationName(String applicationName) {
-        getApplicationName().set(applicationName);
-    }
+    void setApplicationName(String applicationName);
 
     /**
      * Whether to initialize modules in the order they appear in the descriptor, with the exception of client modules.
@@ -75,10 +69,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getInitializeInOrder"))
     Property<Boolean> getInitializeInOrder();
 
-    /** Eager forwarder; see {@link #getInitializeInOrder()}. */
-    default void setInitializeInOrder(Boolean initializeInOrder) {
-        getInitializeInOrder().set(initializeInOrder);
-    }
+    void setInitializeInOrder(Boolean initializeInOrder);
 
     /**
      * The application description. Optional.
@@ -86,10 +77,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDescription"))
     Property<String> getDescription();
 
-    /** Eager forwarder; see {@link #getDescription()}. */
-    default void setDescription(String description) {
-        getDescription().set(description);
-    }
+    void setDescription(String description);
 
     /**
      * The application display name. Optional.
@@ -97,10 +85,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDisplayName"))
     Property<String> getDisplayName();
 
-    /** Eager forwarder; see {@link #getDisplayName()}. */
-    default void setDisplayName(String displayName) {
-        getDisplayName().set(displayName);
-    }
+    void setDisplayName(String displayName);
 
     /**
      * The name of the directory to look for libraries in. Optional. If not specified, {@link org.gradle.plugins.ear.Ear#getLibDirName()} is used.
@@ -108,10 +93,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getLibraryDirectory"))
     Property<String> getLibraryDirectory();
 
-    /** Eager forwarder; see {@link #getLibraryDirectory()}. */
-    default void setLibraryDirectory(String libraryDirectory) {
-        getLibraryDirectory().set(libraryDirectory);
-    }
+    void setLibraryDirectory(String libraryDirectory);
 
     /**
      * List of module descriptors. Must not be empty. Non-null and order-maintaining by default. Must maintain order if
@@ -120,10 +102,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getModules"))
     SetProperty<EarModule> getModules();
 
-    /** Eager forwarder; see {@link #getModules()}. */
-    default void setModules(Set<EarModule> modules) {
-        getModules().set(modules);
-    }
+    void setModules(Set<EarModule> modules);
 
     /**
      * Add a module to the deployment descriptor.
@@ -164,10 +143,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getSecurityRoles"))
     SetProperty<EarSecurityRole> getSecurityRoles();
 
-    /** Eager forwarder; see {@link #getSecurityRoles()}. */
-    default void setSecurityRoles(Set<EarSecurityRole> securityRoles) {
-        getSecurityRoles().set(securityRoles);
-    }
+    void setSecurityRoles(Set<EarSecurityRole> securityRoles);
 
     /**
      * Add a security role to the deployment descriptor.
@@ -202,10 +178,7 @@ public interface DeploymentDescriptor {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getModuleTypeMappings"))
     MapProperty<String, String> getModuleTypeMappings();
 
-    /** Eager forwarder; see {@link #getModuleTypeMappings()}. */
-    default void setModuleTypeMappings(Map<String, String> moduleTypeMappings) {
-        getModuleTypeMappings().set(moduleTypeMappings);
-    }
+    void setModuleTypeMappings(Map<String, String> moduleTypeMappings);
 
     /**
      * Adds a closure to be called when the XML document has been created. The XML is passed to the closure as a

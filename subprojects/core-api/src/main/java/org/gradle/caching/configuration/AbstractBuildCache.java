@@ -27,4 +27,14 @@ public abstract class AbstractBuildCache implements BuildCache {
         getEnabled().convention(true);
         getPush().convention(false);
     }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        getEnabled().set(enabled);
+    }
+
+    @Override
+    public void setPush(boolean push) {
+        getPush().set(push);
+    }
 }

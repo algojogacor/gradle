@@ -51,9 +51,7 @@ public interface MavenPom {
     /**
      * Sets the packaging for the publication represented by this POM.
      */
-    default void setPackaging(String packaging) {
-        getPackaging().set(packaging);
-    }
+    void setPackaging(String packaging);
 
     /**
      * The name for the publication represented by this POM.

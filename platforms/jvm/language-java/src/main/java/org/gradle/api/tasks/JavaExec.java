@@ -194,8 +194,40 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
+    public void setAllJvmArgs(List<String> arguments) {
+        javaExecSpec.setAllJvmArgs(arguments);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setAllJvmArgs(Iterable<?> arguments) {
+        javaExecSpec.setAllJvmArgs(arguments);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public ListProperty<String> getJvmArgs() {
         return javaExecSpec.getJvmArguments();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setJvmArgs(List<String> arguments) {
+        jvmArgs(arguments);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setJvmArgs(Iterable<?> arguments) {
+        jvmArgs(arguments);
     }
 
     /**
@@ -235,6 +267,14 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
+    public void setSystemProperties(Map<String, ? extends Object> systemProperties) {
+        javaExecSpec.setSystemProperties(systemProperties);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public JavaExec systemProperties(Map<String, ? extends @Nullable Object> properties) {
         javaExecSpec.systemProperties(properties);
         return this;
@@ -261,6 +301,14 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
+    public void setBootstrapClasspath(FileCollection classpath) {
+        javaExecSpec.setBootstrapClasspath(classpath);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public JavaExec bootstrapClasspath(@Nullable Object... classpath) {
         javaExecSpec.bootstrapClasspath(classpath);
         return this;
@@ -278,8 +326,24 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
+    public void setMinHeapSize(String heapSize) {
+        javaExecSpec.setMinHeapSize(heapSize);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Property<String> getDefaultCharacterEncoding() {
         return javaExecSpec.getDefaultCharacterEncoding();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setDefaultCharacterEncoding(String defaultCharacterEncoding) {
+        javaExecSpec.setDefaultCharacterEncoding(defaultCharacterEncoding);
     }
 
     /**
@@ -294,8 +358,24 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
+    public void setMaxHeapSize(String heapSize) {
+        javaExecSpec.setMaxHeapSize(heapSize);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Property<Boolean> getEnableAssertions() {
         return javaExecSpec.getEnableAssertions();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setEnableAssertions(boolean enabled) {
+        javaExecSpec.setEnableAssertions(enabled);
     }
 
     /**
@@ -305,6 +385,14 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Option(option = "debug-jvm", description = "Enable debugging for the process. The process is started suspended and listening on port 5005.")
     public Property<Boolean> getDebug() {
         return javaExecSpec.getDebug();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setDebug(boolean enabled) {
+        javaExecSpec.setDebug(enabled);
     }
 
     /**
@@ -335,6 +423,14 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      */
     @Override
     public abstract Property<String> getMainClass();
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setMain(String main) {
+        getMainClass().set(main);
+    }
 
     /**
      * {@inheritDoc}
@@ -416,6 +512,14 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
+    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
+        javaExecSpec.setArgumentProviders(argumentProviders);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public JavaExec classpath(@Nullable Object... paths) {
         javaExecSpec.classpath(paths);
         return this;
@@ -486,6 +590,22 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
+    public void setExecutable(String executable) {
+        javaExecSpec.setExecutable(executable);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setExecutable(Object executable) {
+        javaExecSpec.setExecutable(executable);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public JavaExec executable(Object executable) {
         javaExecSpec.executable(executable);
         return this;
@@ -504,6 +624,22 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
      * {@inheritDoc}
      */
     @Override
+    public void setWorkingDir(File dir) {
+        javaExecSpec.setWorkingDir(dir);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setWorkingDir(Object dir) {
+        javaExecSpec.setWorkingDir(dir);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public JavaExec workingDir(Object dir) {
         javaExecSpec.workingDir(dir);
         return this;
@@ -516,6 +652,14 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Internal
     public MapProperty<String, Object> getEnvironment() {
         return javaExecSpec.getEnvironment();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setEnvironment(Map<String, ?> environmentVariables) {
+        javaExecSpec.setEnvironment(environmentVariables);
     }
 
     /**
@@ -645,6 +789,14 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     @Override
     public ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return javaExecSpec.getJvmArgumentProviders();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
+        javaExecSpec.setJvmArgumentProviders(jvmArgumentProviders);
     }
 
     /**

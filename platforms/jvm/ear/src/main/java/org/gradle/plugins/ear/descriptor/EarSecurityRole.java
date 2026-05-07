@@ -32,10 +32,7 @@ public interface EarSecurityRole {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getDescription"))
     Property<String> getDescription();
 
-    /** Eager forwarder; see {@link #getDescription()}. */
-    default void setDescription(String description) {
-        getDescription().set(description);
-    }
+    void setDescription(String description);
 
     /**
      * The name of the security role. Required.
@@ -43,8 +40,5 @@ public interface EarSecurityRole {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getRoleName"))
     Property<String> getRoleName();
 
-    /** Eager forwarder; see {@link #getRoleName()}. */
-    default void setRoleName(String roleName) {
-        getRoleName().set(roleName);
-    }
+    void setRoleName(String roleName);
 }

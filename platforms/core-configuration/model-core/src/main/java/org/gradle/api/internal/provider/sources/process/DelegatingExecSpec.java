@@ -30,6 +30,21 @@ interface DelegatingExecSpec extends DelegatingBaseExecSpec, ExecSpec {
     }
 
     @Override
+    default void setCommandLine(List<String> args) {
+        getDelegate().setCommandLine(args);
+    }
+
+    @Override
+    default void setCommandLine(Object... args) {
+        getDelegate().setCommandLine(args);
+    }
+
+    @Override
+    default void setCommandLine(Iterable<?> args) {
+        getDelegate().setCommandLine(args);
+    }
+
+    @Override
     default ExecSpec commandLine(Object... args) {
         getDelegate().commandLine(args);
         return this;
@@ -59,8 +74,25 @@ interface DelegatingExecSpec extends DelegatingBaseExecSpec, ExecSpec {
     }
 
     @Override
+    default ExecSpec setArgs(List<String> args) {
+        getDelegate().setArgs(args);
+        return this;
+    }
+
+    @Override
+    default ExecSpec setArgs(Iterable<?> args) {
+        getDelegate().setArgs(args);
+        return this;
+    }
+
+    @Override
     default ListProperty<CommandLineArgumentProvider> getArgumentProviders() {
         return getDelegate().getArgumentProviders();
+    }
+
+    @Override
+    default void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
+        getDelegate().setArgumentProviders(argumentProviders);
     }
 
     @Override

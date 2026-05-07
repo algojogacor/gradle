@@ -75,11 +75,28 @@ public abstract class DefaultTestFilter implements TestFilter {
     public abstract Property<Boolean> getFailOnNoMatchingTests();
 
     @Override
+    public void setFailOnNoMatchingTests(boolean failOnNoMatchingTests) {
+        getFailOnNoMatchingTests().set(failOnNoMatchingTests);
+    }
+
+    @Override
     @Input
     public abstract SetProperty<String> getIncludePatterns();
 
     @Override
+    public TestFilter setIncludePatterns(String... includePatterns) {
+        getIncludePatterns().set(java.util.Arrays.asList(includePatterns));
+        return this;
+    }
+
+    @Override
     public abstract SetProperty<String> getExcludePatterns();
+
+    @Override
+    public TestFilter setExcludePatterns(String... excludePatterns) {
+        getExcludePatterns().set(java.util.Arrays.asList(excludePatterns));
+        return this;
+    }
 
     /**
      * This is internal property, but the eager forwarder is retained too,

@@ -61,9 +61,7 @@ public interface VersionControlSpec extends Describable {
      * @param rootDir The root directory of the build, relative to the root of this repository.
      * @since 4.5
      */
-    default void setRootDir(String rootDir) {
-        getRootDir().set(rootDir);
-    }
+    void setRootDir(String rootDir);
 
     /**
      * Configure injected plugins into this build.

@@ -73,9 +73,7 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
     Property<String> getMainClass();
 
     /** Eager forwarder; see {@link #getMainClass()}. */
-    default void setMain(String main) {
-        getMainClass().set(main);
-    }
+    void setMain(String main);
 
     /**
      * Returns the arguments passed to the main class to be executed.
@@ -93,9 +91,7 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
      * @return this
      * @since 4.0
      */
-    default JavaExecSpec setArgs(List<String> args) {
-        return setArgs((Iterable<?>) args);
-    }
+    JavaExecSpec setArgs(List<String> args);
 
     /**
      * Sets the args for the main class to be executed.
@@ -104,11 +100,7 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
      *
      * @return this
      */
-    default JavaExecSpec setArgs(Iterable<?> args) {
-        getArgs().empty();
-        args(args);
-        return this;
-    }
+    JavaExecSpec setArgs(Iterable<?> args);
 
     /**
      * Adds args for the main class to be executed.
@@ -138,9 +130,7 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
     ListProperty<CommandLineArgumentProvider> getArgumentProviders();
 
     /** Eager forwarder; see {@link #getArgumentProviders()}. */
-    default void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
-        getArgumentProviders().set(argumentProviders);
-    }
+    void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders);
 
     /**
      * Adds elements to the classpath for executing the main class.
@@ -165,10 +155,7 @@ public interface JavaExecSpec extends JavaForkOptions, BaseExecSpec {
      *
      * @return this
      */
-    default JavaExecSpec setClasspath(FileCollection classpath) {
-        getClasspath().setFrom(classpath);
-        return this;
-    }
+    JavaExecSpec setClasspath(FileCollection classpath);
 
     /**
      * Returns the module path handling for executing the main class.

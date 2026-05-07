@@ -51,7 +51,5 @@ public interface DeleteSpec {
      *
      * @param followSymlinks deletion will follow symlinks when true.
      */
-    default void setFollowSymlinks(boolean followSymlinks) {
-        getFollowSymlinks().set(followSymlinks);
-    }
+    void setFollowSymlinks(boolean followSymlinks);
 }

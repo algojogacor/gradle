@@ -22,9 +22,7 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
-import org.gradle.util.internal.GUtil;
 
-import java.util.EnumSet;
 import java.util.Set;
 
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
@@ -49,22 +47,14 @@ public interface TestLogging {
      * @param events the events to be logged
      * @since 4.0
      */
-    default void setEvents(Set<TestLogEvent> events) {
-        getEvents().set(events);
-    }
+    void setEvents(Set<TestLogEvent> events);
 
     /**
      * Sets the events to be logged.
      *
      * @param events the events to be logged
      */
-    default void setEvents(Iterable<?> events) {
-        Set<TestLogEvent> set = EnumSet.noneOf(TestLogEvent.class);
-        for (Object event : events) {
-            set.add(GUtil.toEnum(TestLogEvent.class, event));
-        }
-        getEvents().set(set);
-    }
+    void setEvents(Iterable<?> events);
 
     /**
      * Sets the events to be logged. Events can be passed as enum values (e.g. {@link TestLogEvent#FAILED}) or Strings (e.g. "failed").
@@ -97,9 +87,7 @@ public interface TestLogging {
      *
      * @param minGranularity the minimum granularity of the events to be logged
      */
-    default void setMinGranularity(int minGranularity) {
-        getMinGranularity().set(minGranularity);
-    }
+    void setMinGranularity(int minGranularity);
 
     /**
      * Returns the maximum granularity of the events to be logged. Typically, 0 corresponds to the Gradle-generated test suite for the whole test run, 1 corresponds to the Gradle-generated test suite
@@ -127,9 +115,7 @@ public interface TestLogging {
      *
      * @param maxGranularity the maximum granularity of the events to be logged
      */
-    default void setMaxGranularity(int maxGranularity) {
-        getMaxGranularity().set(maxGranularity);
-    }
+    void setMaxGranularity(int maxGranularity);
 
     /**
      * Returns the display granularity of the events to be logged. For example, if set to 0, a method-level event will be displayed as "Test Run &gt; Test Worker x &gt; org.SomeClass &gt; org.someMethod". If
@@ -147,9 +133,7 @@ public interface TestLogging {
      *
      * @param displayGranularity the display granularity of the events to be logged
      */
-    default void setDisplayGranularity(int displayGranularity) {
-        getDisplayGranularity().set(displayGranularity);
-    }
+    void setDisplayGranularity(int displayGranularity);
 
     /**
      * Tells whether exceptions that occur during test execution will be logged. Typically these exceptions coincide with a "failed" event.  Defaults to true.
@@ -165,9 +149,7 @@ public interface TestLogging {
      *
      * @param showExceptions whether exceptions that occur during test execution will be logged
      */
-    default void setShowExceptions(boolean showExceptions) {
-        getShowExceptions().set(showExceptions);
-    }
+    void setShowExceptions(boolean showExceptions);
 
     /**
      * Tells whether causes of exceptions that occur during test execution will be logged. Only relevant if {@code showExceptions} is {@code true}.  Defaults to true.
@@ -183,9 +165,7 @@ public interface TestLogging {
      *
      * @param showCauses whether causes of exceptions that occur during test execution will be logged
      */
-    default void setShowCauses(boolean showCauses) {
-        getShowCauses().set(showCauses);
-    }
+    void setShowCauses(boolean showCauses);
 
     /**
      * Tells whether stack traces of exceptions that occur during test execution will be logged.  Defaults to true.
@@ -201,9 +181,7 @@ public interface TestLogging {
      *
      * @param showStackTraces whether stack traces of exceptions that occur during test execution will be logged
      */
-    default void setShowStackTraces(boolean showStackTraces) {
-        getShowStackTraces().set(showStackTraces);
-    }
+    void setShowStackTraces(boolean showStackTraces);
 
     /**
      * Returns the format to be used for logging test exceptions. Only relevant if {@code showStackTraces} is {@code true}.  Defaults to {@link TestExceptionFormat#FULL} for
@@ -222,9 +200,7 @@ public interface TestLogging {
      * @param exceptionFormat the format to be used for logging test exceptions
      * @since 4.0
      */
-    default void setExceptionFormat(TestExceptionFormat exceptionFormat) {
-        getExceptionFormat().set(exceptionFormat);
-    }
+    void setExceptionFormat(TestExceptionFormat exceptionFormat);
 
     /**
      * Sets the format to be used for logging test exceptions. Only relevant if {@code showStackTraces} is {@code true}.  Defaults to {@link TestExceptionFormat#FULL} for
@@ -232,9 +208,7 @@ public interface TestLogging {
      *
      * @param exceptionFormat the format to be used for logging test exceptions
      */
-    default void setExceptionFormat(Object exceptionFormat) {
-        getExceptionFormat().set(GUtil.toEnum(TestExceptionFormat.class, exceptionFormat));
-    }
+    void setExceptionFormat(Object exceptionFormat);
 
     /**
      * Returns the set of filters to be used for sanitizing test stack traces.
@@ -251,22 +225,14 @@ public interface TestLogging {
      * @param stackTraces the set of filters to be used for sanitizing test stack traces
      * @since 4.0
      */
-    default void setStackTraceFilters(Set<TestStackTraceFilter> stackTraces) {
-        getStackTraceFilters().set(stackTraces);
-    }
+    void setStackTraceFilters(Set<TestStackTraceFilter> stackTraces);
 
     /**
      * Sets the set of filters to be used for sanitizing test stack traces.
      *
      * @param stackTraces the set of filters to be used for sanitizing test stack traces
      */
-    default void setStackTraceFilters(Iterable<?> stackTraces) {
-        Set<TestStackTraceFilter> set = EnumSet.noneOf(TestStackTraceFilter.class);
-        for (Object trace : stackTraces) {
-            set.add(GUtil.toEnum(TestStackTraceFilter.class, trace));
-        }
-        getStackTraceFilters().set(set);
-    }
+    void setStackTraceFilters(Iterable<?> stackTraces);
 
     /**
      * Convenience method for {@link #getStackTraceFilters()}. Accepts both enum values and Strings.
@@ -284,8 +250,5 @@ public interface TestLogging {
     /**
      * Sets whether output on standard out and standard error will be logged. Equivalent to setting log events {@code TestLogEvent.STANDARD_OUT} and {@code TestLogEvent.STANDARD_ERROR}.
      */
-    default TestLogging setShowStandardStreams(boolean showStandardStreams) {
-        getShowStandardStreams().set(showStandardStreams);
-        return this;
-    }
+    TestLogging setShowStandardStreams(boolean showStandardStreams);
 }

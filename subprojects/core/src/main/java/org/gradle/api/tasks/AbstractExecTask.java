@@ -23,6 +23,7 @@ import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.internal.instrumentation.api.annotations.MigratedFromEagerProperty;
+import org.gradle.process.BaseExecSpec;
 import org.gradle.process.CommandLineArgumentProvider;
 import org.gradle.process.ExecResult;
 import org.gradle.process.ExecSpec;
@@ -33,6 +34,7 @@ import org.gradle.process.internal.ExecActionFactory;
 import org.gradle.work.DisableCachingByDefault;
 
 import javax.inject.Inject;
+import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
@@ -67,6 +69,30 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
         ExecAction execAction = getExecActionFactory().newExecAction();
         execSpec.copyTo(execAction);
         execResult.set(execAction.execute());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setCommandLine(List<String> args) {
+        execSpec.setCommandLine(args);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setCommandLine(Object... args) {
+        execSpec.setCommandLine(args);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setCommandLine(Iterable<?> args) {
+        execSpec.setCommandLine(args);
     }
 
     /**
@@ -146,6 +172,14 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     /**
      * {@inheritDoc}
      */
+    @Override
+    public void setArgumentProviders(List<CommandLineArgumentProvider> argumentProviders) {
+        execSpec.setArgumentProviders(argumentProviders);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     @Internal
     @Override
     public Provider<List<String>> getCommandLine() {
@@ -160,6 +194,22 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Override
     public Property<String> getExecutable() {
         return execSpec.getExecutable();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setExecutable(String executable) {
+        execSpec.setExecutable(executable);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setExecutable(Object executable) {
+        execSpec.setExecutable(executable);
     }
 
     /**
@@ -185,6 +235,22 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
      * {@inheritDoc}
      */
     @Override
+    public void setWorkingDir(File dir) {
+        execSpec.setWorkingDir(dir);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setWorkingDir(Object dir) {
+        execSpec.setWorkingDir(dir);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public T workingDir(Object dir) {
         execSpec.workingDir(dir);
         return taskType.cast(this);
@@ -197,6 +263,14 @@ public abstract class AbstractExecTask<T extends AbstractExecTask> extends Conve
     @Override
     public MapProperty<String, Object> getEnvironment() {
         return execSpec.getEnvironment();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setEnvironment(Map<String, ?> environmentVariables) {
+        execSpec.setEnvironment(environmentVariables);
     }
 
     /**

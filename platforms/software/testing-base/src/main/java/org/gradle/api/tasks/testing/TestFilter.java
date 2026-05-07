@@ -22,8 +22,6 @@ import org.gradle.api.tasks.Internal;
 import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor;
 
-import java.util.Arrays;
-
 import static org.gradle.internal.instrumentation.api.annotations.ReplacedAccessor.AccessorType.GETTER;
 
 /**
@@ -119,10 +117,7 @@ public interface TestFilter {
      * @param includePatterns class or method name patterns to set, may contain wildcard '*'
      * @return this filter object
      */
-    default TestFilter setIncludePatterns(String... includePatterns) {
-        getIncludePatterns().set(Arrays.asList(includePatterns));
-        return this;
-    }
+    TestFilter setIncludePatterns(String... includePatterns);
 
     /**
      * Returns the excluded test name patterns. They can be class or method names and may contain wildcard '*'.
@@ -141,10 +136,7 @@ public interface TestFilter {
      * @return this filter object
      * @since 5.0
      */
-    default TestFilter setExcludePatterns(String... excludePatterns) {
-        getExcludePatterns().set(Arrays.asList(excludePatterns));
-        return this;
-    }
+    TestFilter setExcludePatterns(String... excludePatterns);
 
     /**
      * Add a test method specified by test class name and method name.
@@ -177,9 +169,7 @@ public interface TestFilter {
      * Let the test task fail if a filter configuration was provided but no test matched the given configuration.
      * @param failOnNoMatchingTests whether a test task should fail if no test is matching the filter configuration.
      * */
-    default void setFailOnNoMatchingTests(boolean failOnNoMatchingTests) {
-        getFailOnNoMatchingTests().set(failOnNoMatchingTests);
-    }
+    void setFailOnNoMatchingTests(boolean failOnNoMatchingTests);
 
     /**
      * Used for Kotlin source compatibility. use {@link #getFailOnNoMatchingTests()} instead.

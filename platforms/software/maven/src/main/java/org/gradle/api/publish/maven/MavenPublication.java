@@ -282,9 +282,7 @@ public interface MavenPublication extends Publication {
     /**
      * Sets the groupId for this publication.
      */
-    default void setGroupId(String groupId) {
-        getGroupId().set(groupId);
-    }
+    void setGroupId(String groupId);
 
     /**
      * ArtifactId for this publication.
@@ -295,9 +293,7 @@ public interface MavenPublication extends Publication {
     /**
      * Sets the artifactId for this publication.
      */
-    default void setArtifactId(String artifactId) {
-        getArtifactId().set(artifactId);
-    }
+    void setArtifactId(String artifactId);
 
     /**
      * Version for this publication.
@@ -308,9 +304,7 @@ public interface MavenPublication extends Publication {
     /**
      * Sets the version for this publication.
      */
-    default void setVersion(String version) {
-        getVersion().set(version);
-    }
+    void setVersion(String version);
 
     /**
      * Configures the version mapping strategy.

@@ -233,6 +233,22 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
+    public void setWorkingDir(File dir) {
+        forkOptions.setWorkingDir(dir);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setWorkingDir(Object dir) {
+        forkOptions.setWorkingDir(dir);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Test workingDir(Object dir) {
         forkOptions.workingDir(dir);
         return this;
@@ -263,6 +279,22 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
+    public void setExecutable(String executable) {
+        forkOptions.setExecutable(executable);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setExecutable(Object executable) {
+        forkOptions.setExecutable(executable);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Test executable(Object executable) {
         forkOptions.executable(executable);
         return this;
@@ -274,6 +306,14 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
     @Override
     public MapProperty<String, Object> getSystemProperties() {
         return forkOptions.getSystemProperties();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setSystemProperties(Map<String, ? extends Object> systemProperties) {
+        forkOptions.setSystemProperties(systemProperties);
     }
 
     /**
@@ -306,6 +346,14 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
+    public void setBootstrapClasspath(FileCollection classpath) {
+        forkOptions.setBootstrapClasspath(classpath);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Test bootstrapClasspath(@Nullable Object... classpath) {
         forkOptions.bootstrapClasspath(classpath);
         return this;
@@ -323,8 +371,24 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
+    public void setMinHeapSize(String heapSize) {
+        forkOptions.setMinHeapSize(heapSize);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Property<String> getDefaultCharacterEncoding() {
         return forkOptions.getDefaultCharacterEncoding();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setDefaultCharacterEncoding(String defaultCharacterEncoding) {
+        forkOptions.setDefaultCharacterEncoding(defaultCharacterEncoding);
     }
 
     /**
@@ -339,6 +403,14 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
+    public void setMaxHeapSize(String heapSize) {
+        forkOptions.setMaxHeapSize(heapSize);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public ListProperty<String> getJvmArgs() {
         return forkOptions.getJvmArgs();
     }
@@ -347,8 +419,32 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
+    public void setJvmArgs(List<String> arguments) {
+        forkOptions.setJvmArgs(arguments);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setJvmArgs(Iterable<?> arguments) {
+        forkOptions.setJvmArgs(arguments);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public ListProperty<CommandLineArgumentProvider> getJvmArgumentProviders() {
         return forkOptions.getJvmArgumentProviders();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setJvmArgumentProviders(List<CommandLineArgumentProvider> jvmArgumentProviders) {
+        forkOptions.setJvmArgumentProviders(jvmArgumentProviders);
     }
 
     /**
@@ -381,9 +477,25 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
+    public void setEnableAssertions(boolean enabled) {
+        forkOptions.setEnableAssertions(enabled);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     @Option(option = "debug-jvm", description = "Enable debugging for the test process. The process is started suspended and listening on port 5005.")
     public Property<Boolean> getDebug() {
         return forkOptions.getDebug();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setDebug(boolean enabled) {
+        forkOptions.setDebug(enabled);
     }
 
     /**
@@ -454,9 +566,33 @@ public abstract class Test extends AbstractTestTask implements JavaForkOptions, 
      * {@inheritDoc}
      */
     @Override
+    public void setAllJvmArgs(List<String> arguments) {
+        forkOptions.setAllJvmArgs(arguments);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setAllJvmArgs(Iterable<?> arguments) {
+        forkOptions.setAllJvmArgs(arguments);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     @Internal
     public MapProperty<String, Object> getEnvironment() {
         return forkOptions.getEnvironment();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void setEnvironment(Map<String, ?> environmentVariables) {
+        forkOptions.setEnvironment(environmentVariables);
     }
 
     /**

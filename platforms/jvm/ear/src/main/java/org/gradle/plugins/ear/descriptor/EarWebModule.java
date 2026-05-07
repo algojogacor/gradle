@@ -32,8 +32,5 @@ public interface EarWebModule extends EarModule {
     @ReplacesEagerProperty(replacedAccessors = @ReplacedAccessor(value = GETTER, name = "getContextRoot"))
     Property<String> getContextRoot();
 
-    /** Eager forwarder; see {@link #getContextRoot()}. */
-    default void setContextRoot(String contextRoot) {
-        getContextRoot().set(contextRoot);
-    }
+    void setContextRoot(String contextRoot);
 }

@@ -43,9 +43,7 @@ public interface JUnitXmlReport extends DirectoryReport {
     /**
      * Should the output be associated with individual test cases instead of at the suite level.
      */
-    default void setOutputPerTestCase(boolean outputPerTestCase) {
-        getOutputPerTestCase().set(outputPerTestCase);
-    }
+    void setOutputPerTestCase(boolean outputPerTestCase);
 
     /**
      * Used for Kotlin backward source compatibility after migration to Provider API.
