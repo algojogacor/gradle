@@ -67,6 +67,7 @@ import org.gradle.internal.serialize.graph.encodePreservingSharedIdentityOf
 import org.gradle.internal.serialize.graph.logPropertyProblem
 import org.gradle.internal.serialize.graph.readClassOf
 import org.gradle.internal.serialize.graph.readNonNull
+import org.gradle.internal.serialize.graph.runReadOperation
 import org.gradle.internal.serialize.graph.serviceOf
 import org.gradle.internal.serialize.graph.withDebugFrame
 import org.gradle.internal.serialize.graph.withIsolate
@@ -331,17 +332,17 @@ object ValueSourceProviderCodec : Codec<ValueSourceProvider<*, *>> {
             val valueSourceType = readClass()
             val hasParameters = readBoolean()
             val parametersType = if (hasParameters) readClass() else null
-            var decodedParameters: ValueSourceParameters? = null
-            val valueSourceProviderFactory = isolate.owner.serviceOf<ValueSourceProviderFactory>()
-            val provider = valueSourceProviderFactory.instantiateValueSourceProvider<Any, ValueSourceParameters>(
-                valueSourceType.uncheckedCast(),
-                parametersType?.uncheckedCast(),
-                { decodedParameters }
-            )
-            sharedIdentities.putInstance(id, provider)
 
-            if (hasParameters) {
-                decodedParameters = read()!!.uncheckedCast()
+            val readContext = this
+            val valueSourceProviderFactory = isolate.owner.serviceOf<ValueSourceProviderFactory>()
+            val provider = valueSourceProviderFactory.instantiateValueSourceProviderForDeserialization<Any, ValueSourceParameters>(
+                valueSourceType.uncheckedCast(),
+                parametersType?.uncheckedCast()
+            ) { providerInstance ->
+                readContext.runReadOperation {
+                    sharedIdentities.putInstance(id, providerInstance)
+                    if (hasParameters) read()!!.uncheckedCast() else null
+                }
             }
             provider.uncheckedCast()
         }
