@@ -1,0 +1,1 @@
+Method <org.gradle.api.tasks.testing.testng.TestNGOptions.getSuites(java.io.File)> is not annotated with @NotToBeReplacedByLazyProperty in (TestNGOptions.java:0) and Method <org.gradle.api.tasks.testing.testng.TestNGOptions.getSuites(java.io.File)> is not annotated with @ToBeReplacedByLazyProperty in (TestNGOptions.java:0)
