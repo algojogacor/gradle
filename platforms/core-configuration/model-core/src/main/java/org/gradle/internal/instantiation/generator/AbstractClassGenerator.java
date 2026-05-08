@@ -650,7 +650,7 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             // dedup may have dropped the supertype declaration that originally carried the
             // annotation. Walk the declaring class's hierarchy looking for an override with the
             // same name and parameter erasure that carries the annotation.
-            boolean[] found = { false };
+            boolean[] found = {false};
             Types.walkTypeHierarchy(method.getDeclaringClass(), type -> {
                 if (found[0]) {
                     return Types.TypeVisitResult.TERMINATE;
