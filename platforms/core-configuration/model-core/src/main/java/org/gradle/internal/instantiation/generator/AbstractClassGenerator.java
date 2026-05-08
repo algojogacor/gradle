@@ -63,6 +63,7 @@ import org.gradle.internal.reflect.JavaReflectionUtil;
 import org.gradle.internal.reflect.MethodSet;
 import org.gradle.internal.reflect.PropertyAccessorType;
 import org.gradle.internal.reflect.PropertyDetails;
+import org.gradle.internal.reflect.Types;
 import org.gradle.internal.service.ServiceLookup;
 import org.gradle.internal.service.ServiceRegistry;
 import org.jspecify.annotations.NullMarked;
@@ -645,7 +646,27 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         }
 
         public boolean isAnnotationPresent(Class<? extends Annotation> annotationType) {
-            return method.isAnnotationPresent(annotationType);
+            // Java does not inherit method-level annotations across overrides, and MethodSet
+            // dedup may have dropped the supertype declaration that originally carried the
+            // annotation. Walk the declaring class's hierarchy looking for an override with the
+            // same name and parameter erasure that carries the annotation.
+            boolean[] found = { false };
+            Types.walkTypeHierarchy(method.getDeclaringClass(), type -> {
+                if (found[0]) {
+                    return Types.TypeVisitResult.TERMINATE;
+                }
+                try {
+                    Method overriden = type.getDeclaredMethod(method.getName(), method.getParameterTypes());
+                    if (overriden.isAnnotationPresent(annotationType)) {
+                        found[0] = true;
+                        return Types.TypeVisitResult.TERMINATE;
+                    }
+                } catch (NoSuchMethodException ignored) {
+                    // No matching method declared at this level, keep walking
+                }
+                return Types.TypeVisitResult.CONTINUE;
+            });
+            return found[0];
         }
     }
 
@@ -1114,10 +1135,10 @@ abstract class AbstractClassGenerator implements ClassGenerator {
                     // TODO: fix/remove in Gradle 9.0, this takes care of Property<URI> in special way
                     //    Note: we have a similar logic in AsmBackedClassGenerator#isLazyUriPropertyWithSetObject
                     && !isLazyUriProperty(setter, property)
-                    // The @ReplacesEagerProperty migration may already provide a set<Name>(Object)
-                    // that forwards into the lazy container. Treat it like the URI bypass so the
-                    // property is still claimed here and given a managed body.
-                    && !isReplacesEagerPropertySetObjectSetter(setter, property)) {
+                    // Eager setters that sit alongside a @ReplacesEagerProperty getter are migration
+                    // shims forwarding into the lazy container — they never own the field, so they
+                    // shouldn't prevent the property from being claimed and given a managed body.
+                    && !isReplacesEagerPropertyMigrationSetter(property)) {
                     return false;
                 }
             }
@@ -1151,12 +1172,9 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             return false;
         }
 
-        private boolean isReplacesEagerPropertySetObjectSetter(Method setter, PropertyMetadata property) {
+        private boolean isReplacesEagerPropertyMigrationSetter(PropertyMetadata property) {
             MethodMetadata mainGetter = property.getMainGetter();
-            return mainGetter != null
-                && mainGetter.isAnnotationPresent(ReplacesEagerProperty.class)
-                && setter.getParameterCount() == 1
-                && setter.getParameterTypes()[0].equals(Object.class);
+            return mainGetter != null && mainGetter.isAnnotationPresent(ReplacesEagerProperty.class);
         }
 
         @Override

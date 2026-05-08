@@ -45,7 +45,6 @@ import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.extensibility.ConventionAwareHelper;
 import org.gradle.internal.extensibility.ExtensibleDynamicObject;
 import org.gradle.internal.instantiation.ClassGenerationException;
-import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.instantiation.InjectAnnotationHandler;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler;
@@ -936,12 +935,11 @@ public class AsmBackedClassGenerator extends AbstractClassGenerator {
                 return;
             }
 
-            // When @ReplacesEagerProperty migration already provides a set<Name>(Object) (either
-            // because the original eager type erases to Object, or because a hand-written eager-style
-            // setter forwards into the lazy container), our setFromAnyValue-backed set<Name>(Object)
-            // would be a duplicate. Skip generation so the migration's setter wins.
-            if (getter.isAnnotationPresent(ReplacesEagerProperty.class)
-                && property.getOverridableSetters().stream().anyMatch(ClassBuilderImpl::isSetObjectSetter)) {
+            // If the type already declares a set<Name>(Object) (e.g. an eager-style migration setter
+            // forwarding into the lazy container, or one synthesised by @ReplacesEagerProperty when the
+            // original type erases to Object), our setFromAnyValue-backed set<Name>(Object) would be a
+            // duplicate. Skip generation in that case.
+            if (property.getOverridableSetters().stream().anyMatch(ClassBuilderImpl::isSetObjectSetter)) {
                 return;
             }
 
