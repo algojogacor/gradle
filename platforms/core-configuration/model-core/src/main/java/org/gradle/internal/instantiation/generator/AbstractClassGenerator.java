@@ -54,7 +54,6 @@ import org.gradle.internal.instantiation.ClassGenerationException;
 import org.gradle.internal.instantiation.InjectAnnotationHandler;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler;
-import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.reflect.ClassDetails;
 import org.gradle.internal.reflect.ClassInspector;
@@ -63,7 +62,6 @@ import org.gradle.internal.reflect.JavaReflectionUtil;
 import org.gradle.internal.reflect.MethodSet;
 import org.gradle.internal.reflect.PropertyAccessorType;
 import org.gradle.internal.reflect.PropertyDetails;
-import org.gradle.internal.reflect.Types;
 import org.gradle.internal.service.ServiceLookup;
 import org.gradle.internal.service.ServiceRegistry;
 import org.jspecify.annotations.NullMarked;
@@ -646,27 +644,7 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         }
 
         public boolean isAnnotationPresent(Class<? extends Annotation> annotationType) {
-            // Java does not inherit method-level annotations across overrides, and MethodSet
-            // dedup may have dropped the supertype declaration that originally carried the
-            // annotation. Walk the declaring class's hierarchy looking for an override with the
-            // same name and parameter erasure that carries the annotation.
-            boolean[] found = {false};
-            Types.walkTypeHierarchy(method.getDeclaringClass(), type -> {
-                if (found[0]) {
-                    return Types.TypeVisitResult.TERMINATE;
-                }
-                try {
-                    Method overriden = type.getDeclaredMethod(method.getName(), method.getParameterTypes());
-                    if (overriden.isAnnotationPresent(annotationType)) {
-                        found[0] = true;
-                        return Types.TypeVisitResult.TERMINATE;
-                    }
-                } catch (NoSuchMethodException ignored) {
-                    // No matching method declared at this level, keep walking
-                }
-                return Types.TypeVisitResult.CONTINUE;
-            });
-            return found[0];
+            return method.isAnnotationPresent(annotationType);
         }
     }
 
@@ -1130,15 +1108,15 @@ abstract class AbstractClassGenerator implements ClassGenerator {
                     return false;
                 }
             }
+            // When all getters are abstract, the user can't be managing a backing field themselves;
+            // any concrete setter is a forwarder, so don't let it prevent claiming.
+            boolean allAbstract = allGettersAreAbstract(property);
             for (Method setter : property.setters) {
                 if (!Modifier.isAbstract(setter.getModifiers())
                     // TODO: fix/remove in Gradle 9.0, this takes care of Property<URI> in special way
                     //    Note: we have a similar logic in AsmBackedClassGenerator#isLazyUriPropertyWithSetObject
                     && !isLazyUriProperty(setter, property)
-                    // Eager setters that sit alongside a @ReplacesEagerProperty getter are migration
-                    // shims forwarding into the lazy container — they never own the field, so they
-                    // shouldn't prevent the property from being claimed and given a managed body.
-                    && !isReplacesEagerPropertyMigrationSetter(property)) {
+                    && !allAbstract) {
                     return false;
                 }
             }
@@ -1172,9 +1150,20 @@ abstract class AbstractClassGenerator implements ClassGenerator {
             return false;
         }
 
-        private boolean isReplacesEagerPropertyMigrationSetter(PropertyMetadata property) {
-            MethodMetadata mainGetter = property.getMainGetter();
-            return mainGetter != null && mainGetter.isAnnotationPresent(ReplacesEagerProperty.class);
+        private boolean allGettersAreAbstract(PropertyMetadata property) {
+            // When the property has no concrete getter, the user cannot be managing a backing field
+            // themselves (an abstract getter has no body to read it from). Any concrete setter must
+            // therefore be a forwarder (e.g. setX(value) { getX().set(value); }) — it shouldn't
+            // prevent the property from being claimed and given a managed body.
+            if (property.getters.isEmpty()) {
+                return false;
+            }
+            for (MethodMetadata getter : property.getters) {
+                if (!getter.isAbstract()) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         @Override
