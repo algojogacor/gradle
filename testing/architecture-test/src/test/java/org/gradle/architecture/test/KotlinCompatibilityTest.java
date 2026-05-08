@@ -154,6 +154,12 @@ public class KotlinCompatibilityTest {
         }
 
         public boolean nullableIsSymmetric() {
+            // Skip lazy property containers (Property, MapProperty, ListProperty, SetProperty, ConfigurableFileCollection, ...).
+            // Their getter returns the container itself which is intrinsically non-null, while the legacy eager setter
+            // forwards a possibly-null value into the container — so the @Nullable annotations cannot match by design.
+            if (getters.stream().anyMatch(Accessors::returnsLazyPropertyContainer)) {
+                return true;
+            }
             long nullableGetterCount = getters.stream().filter(Accessors::getterAnnotatedWithNullable).count();
             long nullableSetterCount = setters.stream().filter(Accessors::setterAnnotatedWithNullable).count();
 
@@ -169,6 +175,10 @@ public class KotlinCompatibilityTest {
             boolean nonNullSetters = nullableSetterCount == 0;
             // Either both are non-null, or both are nullable
             return nonNullGetters == nonNullSetters;
+        }
+
+        private static boolean returnsLazyPropertyContainer(JavaMethod getter) {
+            return getter.getRawReturnType().isAssignableTo("org.gradle.api.provider.HasConfigurableValue");
         }
 
         private static boolean getterAnnotatedWithNullable(JavaMethod getter) {
