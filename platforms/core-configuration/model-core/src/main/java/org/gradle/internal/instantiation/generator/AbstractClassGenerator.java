@@ -54,6 +54,7 @@ import org.gradle.internal.instantiation.ClassGenerationException;
 import org.gradle.internal.instantiation.InjectAnnotationHandler;
 import org.gradle.internal.instantiation.InstanceGenerator;
 import org.gradle.internal.instantiation.PropertyRoleAnnotationHandler;
+import org.gradle.internal.instrumentation.api.annotations.ReplacesEagerProperty;
 import org.gradle.internal.logging.text.TreeFormatter;
 import org.gradle.internal.reflect.ClassDetails;
 import org.gradle.internal.reflect.ClassInspector;
@@ -642,6 +643,10 @@ abstract class AbstractClassGenerator implements ClassGenerator {
         public Type getGenericReturnType() {
             return returnType;
         }
+
+        public boolean isAnnotationPresent(Class<? extends Annotation> annotationType) {
+            return method.isAnnotationPresent(annotationType);
+        }
     }
 
     protected static class PropertyMetadata {
@@ -1108,7 +1113,11 @@ abstract class AbstractClassGenerator implements ClassGenerator {
                 if (!Modifier.isAbstract(setter.getModifiers())
                     // TODO: fix/remove in Gradle 9.0, this takes care of Property<URI> in special way
                     //    Note: we have a similar logic in AsmBackedClassGenerator#isLazyUriPropertyWithSetObject
-                    && !isLazyUriProperty(setter, property)) {
+                    && !isLazyUriProperty(setter, property)
+                    // The @ReplacesEagerProperty migration may already provide a set<Name>(Object)
+                    // that forwards into the lazy container. Treat it like the URI bypass so the
+                    // property is still claimed here and given a managed body.
+                    && !isReplacesEagerPropertySetObjectSetter(setter, property)) {
                     return false;
                 }
             }
@@ -1140,6 +1149,14 @@ abstract class AbstractClassGenerator implements ClassGenerator {
                 return nestedType.equals(URI.class) && setter.getParameterTypes()[0].equals(String.class);
             }
             return false;
+        }
+
+        private boolean isReplacesEagerPropertySetObjectSetter(Method setter, PropertyMetadata property) {
+            MethodMetadata mainGetter = property.getMainGetter();
+            return mainGetter != null
+                && mainGetter.isAnnotationPresent(ReplacesEagerProperty.class)
+                && setter.getParameterCount() == 1
+                && setter.getParameterTypes()[0].equals(Object.class);
         }
 
         @Override
