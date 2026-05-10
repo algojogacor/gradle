@@ -94,7 +94,7 @@ class IsolatedProjectsAndroidSyncPerformanceComparisonTest extends AbstractCross
         // fails the build, prompting us to ratchet both ends in the same PR rather than letting the
         // win silently erode later. Each check has its own ±5% noise band, so the practical pass
         // zone is roughly [floor − 5%, ceiling + 5%]. Do not delete the assertions when they fire.
-        double minSpeedup = 1.55
+        double minSpeedup = 2.4
         double maxSpeedup = minSpeedup + 0.10
         def location = "${this.class.simpleName}[testProject=${runner.testProject}, baseline=moderne]"
         SpeedupAssertions.assertSpeedupAtLeast(moderne.results, ip, minSpeedup, location)
