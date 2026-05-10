@@ -17,7 +17,6 @@
 package org.gradle.performance.results
 
 import groovy.transform.CompileStatic
-import org.gradle.performance.measure.Duration
 import org.gradle.performance.measure.MeasuredOperation
 
 /**
@@ -77,10 +76,9 @@ class SpeedupAssertions {
         requireResolvableFactor(minSpeedup, "minSpeedup", location)
         def speedup = requireSpeedup(baseline, current, location)
         if (compareSpeedupToFactor(baseline, current, minSpeedup) <= 0) {
-            throw new AssertionError("""[FAIL] Regression: ${current.name} did not clearly clear the speedup floor against ${baseline.name}
-  observed:       ${formatSpeedup(speedup)}x faster ${formatMedians(baseline, current)}
-  required floor: ${formatThreshold(minSpeedup)}x (must be cleared by at least ${(NOISE_FLOOR * 100) as int}%)
-  location:       ${location}
+            throw new AssertionError("""[FAIL] ${current.name} is not ${formatThreshold(minSpeedup)}x faster than ${baseline.name} (with at least ${(NOISE_FLOOR * 100) as int}% margin)
+  observed:  ${formatSpeedup(speedup)}x faster ${formatMedians(baseline, current)}
+  location:  ${location}
   → Either fix the regression in '${current.name}', or — only if the slowdown is intentional and accepted — lower the floor at this location. Do NOT delete the assertion.""" as Object)
         }
     }
@@ -101,10 +99,9 @@ class SpeedupAssertions {
         requireResolvableFactor(maxSpeedup, "maxSpeedup", location)
         def speedup = requireSpeedup(baseline, current, location)
         if (compareSpeedupToFactor(baseline, current, maxSpeedup) > 0) {
-            throw new AssertionError("""[FAIL] Lock-in: ${current.name} is faster against ${baseline.name} than expected
-  observed:        ${formatSpeedup(speedup)}x faster ${formatMedians(baseline, current)}
-  allowed ceiling: ${formatThreshold(maxSpeedup)}x
-  location:        ${location}
+            throw new AssertionError("""[FAIL] ${current.name} is more than ${formatThreshold(maxSpeedup)}x faster than ${baseline.name} (lock-in ceiling exceeded)
+  observed:  ${formatSpeedup(speedup)}x faster ${formatMedians(baseline, current)}
+  location:  ${location}
   → Looks like an improvement landed. Confirm it is real (re-run, inspect a build scan), then raise both the floor and ceiling at this location so the new range reflects the new normal.""" as Object)
         }
     }
@@ -189,8 +186,6 @@ class SpeedupAssertions {
     }
 
     private static String formatMedians(MeasuredOperationList baseline, MeasuredOperationList current) {
-        def baselineMs = baseline.totalTime.median.toUnits(Duration.MILLI_SECONDS).value
-        def currentMs = current.totalTime.median.toUnits(Duration.MILLI_SECONDS).value
-        return "(${baselineMs}ms → ${currentMs}ms median, n=${current.size()})"
+        return "(${baseline.totalTime.median.format()} → ${current.totalTime.median.format()} median, n=${current.size()})"
     }
 }

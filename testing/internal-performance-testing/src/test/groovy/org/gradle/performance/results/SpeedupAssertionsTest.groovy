@@ -34,7 +34,7 @@ class SpeedupAssertionsTest extends Specification {
         noExceptionThrown()
     }
 
-    def "assertSpeedupAtLeast fails with regression message when current is too slow"() {
+    def "assertSpeedupAtLeast fails with full regression message when current is too slow"() {
         given:
         def baseline = list("baseline", [1000L] * 10)
         def current = list("current", [750L] * 10) // 1.33x speedup
@@ -44,9 +44,10 @@ class SpeedupAssertionsTest extends Specification {
 
         then:
         AssertionError e = thrown()
-        e.message.contains("Regression")
-        e.message.contains("test/regression")
-        e.message.contains("1.55x")
+        e.message == """[FAIL] current is not 1.55x faster than baseline (with at least 5% margin)
+  observed:  1.33x faster (1 s → 750 ms median, n=10)
+  location:  test/regression
+  → Either fix the regression in 'current', or — only if the slowdown is intentional and accepted — lower the floor at this location. Do NOT delete the assertion."""
     }
 
     def "assertSpeedupAtLeast fails on inconclusive observation near the floor"() {
@@ -59,8 +60,7 @@ class SpeedupAssertionsTest extends Specification {
 
         then:
         AssertionError e = thrown()
-        e.message.contains("Regression")
-        e.message.contains("test/floor-inconclusive")
+        e.message.startsWith("[FAIL] current is not 1.55x faster")
     }
 
     def "assertSpeedupAtLeast rejects unresolvable factors below the noise floor"() {
@@ -89,7 +89,7 @@ class SpeedupAssertionsTest extends Specification {
         noExceptionThrown()
     }
 
-    def "assertSpeedupAtMost fails with lock-in message when current is too fast"() {
+    def "assertSpeedupAtMost fails with full lock-in message when current is too fast"() {
         given:
         def baseline = list("baseline", [1000L] * 10)
         def current = list("current", [500L] * 10) // 2x speedup
@@ -99,9 +99,10 @@ class SpeedupAssertionsTest extends Specification {
 
         then:
         AssertionError e = thrown()
-        e.message.contains("Lock-in")
-        e.message.contains("test/lockin")
-        e.message.contains("1.65x")
+        e.message == """[FAIL] current is more than 1.65x faster than baseline (lock-in ceiling exceeded)
+  observed:  2.00x faster (1 s → 500 ms median, n=10)
+  location:  test/lockin
+  → Looks like an improvement landed. Confirm it is real (re-run, inspect a build scan), then raise both the floor and ceiling at this location so the new range reflects the new normal."""
     }
 
     def "assertSpeedupAtMost tolerates noise just above the ceiling"() {
