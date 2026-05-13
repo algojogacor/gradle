@@ -78,6 +78,16 @@ The same argument applies to `size`, `hasScheduledWork`, `collectScheduledWork`,
 
 **Realistic implication.** Most non-trivial builds register `whenReady` callbacks via core plugins (e.g. the Java plugin's `JavaPluginConvention`, publishing plugins). Under this rule those builds become superset-ineligible — they fall back to exact-match. The optimization primarily helps simple builds without `whenReady` activity. Accepted for v1.
 
+### 1.5a v1 known dead-code
+
+Implementation discovered that v1's task-graph-access tracking is **effectively non-functional** in practice:
+
+- `whenReady` and `addTaskExecutionGraphListener` registrations do NOT route through `DefaultTaskExecutionGraph.notifyListenerRegistration` — so they are not caught by `TaskGraphListenerRegistrationTracker` (the `BuildScopeListenerRegistrationListener` hook).
+- `beforeTask` / `afterTask` / `addTaskExecutionListener` DO route through that path — but in practice, build scripts that register them typically write `gradle.taskGraph.beforeTask { task -> ... }` style closures that violate CC constraints (the closure captures non-serializable references), causing the store itself to fail BEFORE the flag is persisted to the index.
+- `TaskGraphAccessTrackingTaskExecutionGraph` exists in the codebase as a wrapper but has no install point in production code (see Tasks 8/9 plan revision note).
+
+**Result for v1**: cache entries are always recorded with `taskGraphAccessed = false`. Superset reuse is therefore unconditional within the env-key boundary and the args-guard rules. The silent-wrongness risk described in §1.5 paragraph 1 remains. This is acceptable for v1 (target test passes, no regressions) but must be hardened in v2 — likely via a service-level wrapper of `TaskExecutionGraphInternal` that catches all listener-registration paths.
+
 ### 2. Index file layout
 
 ```
@@ -175,6 +185,20 @@ New behavior in `initializeCacheEntry()` / `determineBasicCacheAction()`:
 **`ConfigurationCacheKey` becomes nearly unreferenced by the repository layer**, but the class is unmodified — it still feeds `ConfigurationCacheProblems` reports and continues to name the entry directory on a cold miss.
 
 ### 6. Work-graph pruning
+
+**Important revision discovered during implementation.** The original spec called for synthesizing `-x`-style filters via `BuildTreeWorkGraph.Builder.addFilter(...)` in `ConfigurationCacheAwareBuildTreeWorkGraphPreparer`. Empirically this does NOT work for CC-loaded plans: `DefaultExecutionPlan.setScheduledWork` ignores `this.filter`, so filters added to a plan that gets populated via `setScheduledWork` are silently no-ops. The original `prepareToScheduleTasks` deliberately did `// else, not required` on `cache.isLoaded` for exactly this reason — `-x` filters were baked into the plan at store time, not applied at load.
+
+**Actual mechanism implemented.** Prune the loaded `ScheduledWork` at the CC deserialization boundary. Flow:
+
+1. `DefaultConfigurationCache.loadWorkGraph` computes `tasksToDrop = supersetStoredTasks - requestedTaskNames` (the stored-but-not-requested set). Passes it to `cacheIO.readRootBuildStateFrom(...)`.
+2. `ConfigurationCacheState.calculateRootTaskGraph` receives the `tasksToDrop` set.
+3. Inside the `builder.withWorkGraph(build.build.state) { it.setScheduledWork(...) }` callback, the loaded `ScheduledWork` is run through `pruneScheduledWork(work, tasksToDrop)` first:
+   - Drop entry nodes whose task name is in `tasksToDrop`.
+   - BFS forward from the remaining entry nodes through `Node.getDependencySuccessors()` (the "this node depends on these" edges).
+   - Reconstruct `ScheduledWork` with the reached subset of nodes and the retained entry set.
+4. The pruned `ScheduledWork` flows into `setScheduledWork`, which now stores exactly the requested tasks plus their transitive deps.
+
+**`ConfigurationCacheAwareBuildTreeWorkGraphPreparer`** is reverted to its pre-Task-14 form: on `cache.isLoaded`, do nothing — pruning happens later in the IO layer.
 
 New property on `BuildTreeConfigurationCache`:
 
