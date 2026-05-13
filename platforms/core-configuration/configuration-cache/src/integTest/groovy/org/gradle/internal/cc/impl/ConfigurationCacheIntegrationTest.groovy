@@ -322,6 +322,65 @@ class ConfigurationCacheIntegrationTest extends AbstractConfigurationCacheIntegr
         result.assertTasksNotScheduled(":c")
     }
 
+    def "cache hit for subset selection runs task and its dependencies"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        buildFile << """
+            ['a', 'b', 'c', 'd'].each { name ->
+                tasks.register(name) {
+                    doLast { println name }
+                }
+            }
+            tasks.named('a') { dependsOn 'd' }
+        """
+
+        when:
+        configurationCacheRun "a", "b", "c"
+
+        then:
+        configurationCache.assertStateStored()
+        result.assertTasksExecuted(":d", ":a", ":b", ":c")
+
+        when:
+        configurationCacheRun "a"
+
+        then:
+        configurationCache.assertStateLoaded()
+        result.assertTasksExecuted(":d", ":a")
+        result.assertTasksNotScheduled(":b")
+        result.assertTasksNotScheduled(":c")
+    }
+
+    def "cache hit for sibling selection excludes other tasks' dependencies"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        buildFile << """
+            ['a', 'b', 'c', 'd'].each { name ->
+                tasks.register(name) {
+                    doLast { println name }
+                }
+            }
+            tasks.named('a') { dependsOn 'd' }
+        """
+
+        when:
+        configurationCacheRun "a", "b", "c"
+
+        then:
+        configurationCache.assertStateStored()
+        result.assertTasksExecuted(":d", ":a", ":b", ":c")
+
+        when:
+        configurationCacheRun "b"
+
+        then:
+        configurationCache.assertStateLoaded()
+        result.assertTasksExecuted(":b")
+        result.assertTasksNotScheduled(":a")
+        result.assertTasksNotScheduled(":c")
+        result.assertTasksNotScheduled(":d")
+    }
+
     def "configuration cache for multi-level projects"() {
         given:
         createDirs("a", "a/b", "a/c")
