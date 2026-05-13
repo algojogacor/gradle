@@ -94,7 +94,7 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
 
     private final ToolchainManagementInternal toolchainManagement;
 
-    private final SetProperty<String> fileSystemDefaultExcludes;
+    private SetProperty<String> fileSystemDefaultExcludes;
 
     public DefaultSettings(
         ServiceRegistryFactory serviceRegistryFactory,
@@ -117,7 +117,6 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
         this.rootProjectDescriptor = createProjectDescriptor(null, getProjectName(settingsDir), settingsDir);
         this.dependencyResolutionManagement = services.get(DependencyResolutionManagementInternal.class);
         this.toolchainManagement = services.get(ToolchainManagementInternal.class);
-        this.fileSystemDefaultExcludes = services.get(ObjectFactory.class).setProperty(String.class);
     }
 
     private static String getProjectName(File settingsDir) {
@@ -439,6 +438,9 @@ public abstract class DefaultSettings extends AbstractPluginAware implements Set
 
     @Override
     public SetProperty<String> getFileSystemDefaultExcludes() {
+        if (fileSystemDefaultExcludes == null) {
+            fileSystemDefaultExcludes = services.get(ObjectFactory.class).setProperty(String.class);
+        }
         return fileSystemDefaultExcludes;
     }
 }
