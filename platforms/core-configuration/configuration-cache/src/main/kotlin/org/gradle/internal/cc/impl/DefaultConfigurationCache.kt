@@ -89,6 +89,7 @@ import java.util.UUID
 class DefaultConfigurationCache internal constructor(
     private val startParameter: ConfigurationCacheStartParameter,
     private val cacheKey: ConfigurationCacheKey,
+    private val environmentKey: ConfigurationCacheEnvironmentKey,
     private val problems: ConfigurationCacheProblems,
     private val scopeRegistryListener: ConfigurationCacheClassLoaderScopeRegistryListener,
     private val cacheRepository: ConfigurationCacheRepository,
@@ -128,7 +129,22 @@ class DefaultConfigurationCache internal constructor(
     val loadedSideEffects = mutableListOf<BuildTreeModelSideEffect>()
 
     private
-    val storeDelegate = lazy { cacheRepository.forKey(cacheKey.string) }
+    val effectiveStoreKey: String by lazy {
+        val requested = startParameter.requestedTaskNames
+        val candidate = cacheRepository.findCompatibleEntry(environmentKey, requested)
+        if (candidate != null) {
+            // Strict superset → stash for preparer (Task 14 reads this).
+            // Exact match → leave supersetStoredTasks null (no filtering).
+            val isExact = candidate.storedRequestedTasks.toSet() == requested.toSet()
+            if (!isExact) supersetStoredTasks = candidate.storedRequestedTasks
+            candidate.fullKey
+        } else {
+            cacheKey.string
+        }
+    }
+
+    private
+    val storeDelegate = lazy { cacheRepository.forKey(effectiveStoreKey) }
 
     private
     val store by storeDelegate
@@ -415,6 +431,12 @@ class DefaultConfigurationCache internal constructor(
             classLoaderScopes.commit(fileFor(StateType.ClassLoaderScopes))
         }
         updateMostRecentEntry(entryId)
+        cacheRepository.recordEntry(
+            environmentKey,
+            cacheKey.string,
+            startParameter.requestedTaskNames,
+            cacheFingerprintController.wasTaskGraphAccessed
+        )
     }
 
     private
