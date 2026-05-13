@@ -322,6 +322,41 @@ class ConfigurationCacheIntegrationTest extends AbstractConfigurationCacheIntegr
         result.assertTasksNotScheduled(":c")
     }
 
+    def "task order does not affect cache key — reversed request hits stored entry"() {
+        // Pre-superset behavior: cacheKey.string hashed requested task names as an
+        // ordered list (putInt(size) + each putString in order), so ["a", "b"] and
+        // ["b", "a"] produced different store directories. Second invocation would
+        // cold-store.
+        //
+        // Post-superset behavior: findCompatibleEntry / SupersetIndex.selectBestMatch
+        // treat requested-task lists as SETS for exact-match. The reversed request
+        // hits the stored entry directly (exact match, no superset filtering needed).
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        buildFile << """
+            ['a', 'b'].each { name ->
+                tasks.register(name) {
+                    doLast { println name }
+                }
+            }
+        """
+
+        when:
+        configurationCacheRun "a", "b"
+
+        then:
+        configurationCache.assertStateStored()
+        result.assertTasksExecuted(":a", ":b")
+
+        when:
+        configurationCacheRun "b", "a"
+
+        then:
+        // Was assertStateStored before this change. Now an exact-match-by-set hit.
+        configurationCache.assertStateLoaded()
+        result.assertTasksExecuted(":a", ":b")
+    }
+
     // PENDING: The current superset implementation keeps transitive dependencies of requested tasks,
     // so running "a" against a superset {"a","b","c"} (where :a depends on :b) executes both :b and :a
     // successfully, rather than failing like `-x b a` would. The implementation does NOT naively
