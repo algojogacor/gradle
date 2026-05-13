@@ -26,6 +26,9 @@ import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
 import org.gradle.internal.file.excludes.GradleDefaultExcludes;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -51,7 +54,23 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
             @Override
             public void settingsEvaluated(Settings settings) {
-                currentDefaultExcludes = ImmutableList.copyOf(DirectoryScanner.getDefaultExcludes());
+                Set<String> baseline = new HashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
+                Set<String> fromSettings = settings.getFileSystemDefaultExcludes().get();
+                Set<String> fromAnt = new HashSet<>(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
+
+                Set<String> resolved;
+                if (!fromSettings.equals(baseline)) {
+                    // User configured the new Settings API; it wins.
+                    resolved = new LinkedHashSet<>(fromSettings);
+                } else if (!fromAnt.equals(baseline)) {
+                    // User mutated org.apache.tools.ant.DirectoryScanner directly (legacy path).
+                    // A subsequent commit adds a deprecation warning here.
+                    resolved = fromAnt;
+                } else {
+                    resolved = baseline;
+                }
+
+                currentDefaultExcludes = ImmutableList.copyOf(resolved);
                 broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
             }
         });

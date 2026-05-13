@@ -17,6 +17,7 @@
 package org.gradle.internal.file.excludes;
 
 import com.google.common.collect.ImmutableList;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 
@@ -28,6 +29,7 @@ import java.util.List;
  * Gradle now owns this list directly so it can be evolved independently of Ant and so the
  * Ant dependency can eventually be removed from Gradle's runtime classpath.</p>
  */
+@NullMarked
 public final class GradleDefaultExcludes {
 
     private GradleDefaultExcludes() {
