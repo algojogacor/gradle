@@ -74,4 +74,33 @@ class SupersetIndexTest {
     fun `empty variant list returns null`() {
         assertNull(SupersetIndex.selectBestMatch(emptyList(), requested = listOf("a")))
     }
+
+    @Test
+    fun `round trip preserves variants`() {
+        val tmp = java.io.File.createTempFile("supersetIndex", ".bin").also { it.deleteOnExit() }
+        val file = SupersetIndexFile(tmp)
+        val variants = listOf(
+            IndexedVariant("k1", listOf("a", "b"), taskGraphAccessed = false),
+            IndexedVariant("k2", listOf("a"), taskGraphAccessed = true)
+        )
+        file.write(variants)
+        assertEquals(variants, file.read())
+    }
+
+    @Test
+    fun `missing file reads as empty list`() {
+        val tmp = java.io.File.createTempFile("supersetIndex", ".bin").also {
+            it.delete()
+            it.deleteOnExit()
+        }
+        assertEquals(emptyList<IndexedVariant>(), SupersetIndexFile(tmp).read())
+    }
+
+    @Test
+    fun `unknown format version reads as empty list`() {
+        val tmp = java.io.File.createTempFile("supersetIndex", ".bin").also { it.deleteOnExit() }
+        // Write 4 zero bytes — won't match magic header.
+        tmp.writeBytes(byteArrayOf(0x00, 0x00, 0x00, 0x00))
+        assertEquals(emptyList<IndexedVariant>(), SupersetIndexFile(tmp).read())
+    }
 }

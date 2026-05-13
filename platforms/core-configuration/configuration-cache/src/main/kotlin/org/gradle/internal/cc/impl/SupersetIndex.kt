@@ -64,3 +64,65 @@ object SupersetIndex {
         return eligibleSupersets.minByOrNull { it.requestedTasks.size }
     }
 }
+
+
+/**
+ * Persistence for [IndexedVariant] lists. Binary file format:
+ *   magic: 4 bytes ("CCSI" = Configuration Cache Superset Index)
+ *   formatVersion: int
+ *   count: int
+ *   for each variant:
+ *     fullKey: UTF
+ *     requestedTasks: int count + UTF entries
+ *     taskGraphAccessed: boolean
+ *
+ * Reads from a missing file or one with an unknown format version return an
+ * empty list rather than throwing — callers fall back to "no index, cold store".
+ */
+internal
+class SupersetIndexFile(private val file: java.io.File) {
+
+    fun read(): List<IndexedVariant> {
+        if (!file.isFile) return emptyList()
+        try {
+            java.io.DataInputStream(file.inputStream().buffered()).use { input ->
+                val magic = ByteArray(MAGIC.size).also { input.readFully(it) }
+                if (!magic.contentEquals(MAGIC)) return emptyList()
+                val version = input.readInt()
+                if (version != FORMAT_VERSION) return emptyList()
+                val count = input.readInt()
+                return (0 until count).map {
+                    val fullKey = input.readUTF()
+                    val taskCount = input.readInt()
+                    val tasks = (0 until taskCount).map { input.readUTF() }
+                    val accessed = input.readBoolean()
+                    IndexedVariant(fullKey, tasks, accessed)
+                }
+            }
+        } catch (_: java.io.IOException) {
+            return emptyList()
+        } catch (_: java.io.EOFException) {
+            return emptyList()
+        }
+    }
+
+    fun write(variants: List<IndexedVariant>) {
+        file.parentFile?.let { java.nio.file.Files.createDirectories(it.toPath()) }
+        java.io.DataOutputStream(file.outputStream().buffered()).use { out ->
+            out.write(MAGIC)
+            out.writeInt(FORMAT_VERSION)
+            out.writeInt(variants.size)
+            for (v in variants) {
+                out.writeUTF(v.fullKey)
+                out.writeInt(v.requestedTasks.size)
+                v.requestedTasks.forEach(out::writeUTF)
+                out.writeBoolean(v.taskGraphAccessed)
+            }
+        }
+    }
+
+    companion object {
+        private val MAGIC = byteArrayOf('C'.code.toByte(), 'C'.code.toByte(), 'S'.code.toByte(), 'I'.code.toByte())
+        private const val FORMAT_VERSION = 1
+    }
+}
