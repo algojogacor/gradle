@@ -6,6 +6,12 @@
  * You may obtain a copy of the License at
  *
  *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 
 package org.gradle.internal.cc.impl
@@ -38,11 +44,22 @@ class ConfigurationCacheEnvironmentKeyTest {
     val testDirectoryProvider = TestNameTestDirectoryProvider(javaClass)
 
     @Test
-    fun `env key ignores requested task names`() {
+    fun `sanity check`() {
         assertThat(
-            envKeyStringFromStartParameter { setTaskNames(listOf("a", "b", "c")) },
-            equalTo(envKeyStringFromStartParameter { setTaskNames(listOf("a")) })
+            envKeyStringFromStartParameter {},
+            equalTo(envKeyStringFromStartParameter {})
         )
+    }
+
+    @Test
+    fun `env key ignores requested task names but full key does not`() {
+        val envWithABC = envKeyStringFromStartParameter { setTaskNames(listOf("a", "b", "c")) }
+        val envWithA = envKeyStringFromStartParameter { setTaskNames(listOf("a")) }
+        assertThat(envWithABC, equalTo(envWithA))
+
+        val fullWithABC = fullKeyStringFromStartParameter { setTaskNames(listOf("a", "b", "c")) }
+        val fullWithA = fullKeyStringFromStartParameter { setTaskNames(listOf("a")) }
+        assertThat(fullWithABC, not(equalTo(fullWithA)))
     }
 
     @Test
@@ -66,6 +83,26 @@ class ConfigurationCacheEnvironmentKeyTest {
         val startParameter = StartParameterInternal().apply(configure)
         val internalOptions = DefaultInternalOptions(mapOf())
         return ConfigurationCacheEnvironmentKey(
+            ConfigurationCacheStartParameter(
+                BuildTreeLocations(BuildLayout(file("root"), null, DefaultScriptFileResolver())),
+                startParameter,
+                internalOptions,
+                BuildModelParametersProvider.parameters(RunTasksRequirements(startParameter), internalOptions),
+            ),
+            RunTasksRequirements(startParameter),
+            object : EncryptionConfiguration {
+                override val encryptionKeyHashCode: HashCode get() = Hashing.newHasher().hash()
+                override val isEncrypting: Boolean get() = false
+                override val encryptionAlgorithm: EncryptionAlgorithm get() = SupportedEncryptionAlgorithm.getDefault()
+            }
+        ).string
+    }
+
+    private
+    fun fullKeyStringFromStartParameter(configure: StartParameterInternal.() -> Unit): String {
+        val startParameter = StartParameterInternal().apply(configure)
+        val internalOptions = DefaultInternalOptions(mapOf())
+        return ConfigurationCacheKey(
             ConfigurationCacheStartParameter(
                 BuildTreeLocations(BuildLayout(file("root"), null, DefaultScriptFileResolver())),
                 startParameter,

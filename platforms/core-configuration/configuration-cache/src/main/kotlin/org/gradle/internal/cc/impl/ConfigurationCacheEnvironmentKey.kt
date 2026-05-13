@@ -68,9 +68,7 @@ class ConfigurationCacheEnvironmentKey(
         )
         buildActionRequirements.appendKeyTo(this)
 
-        // Excluded tasks belong to the environment (per spec §1: any -x difference
-        // forces exact-match scope; the index never has to consider it for supersets).
-        val excludedTaskNames = startParameter.excludedTaskNames
+        val excludedTaskNames = startParameter.excludedTaskNames // Excluded tasks belong to the environment: any -x difference forces exact-match scope.
         putAll(excludedTaskNames)
 
         // Relative project/current dir matters when excludes contain relative names.
@@ -113,12 +111,18 @@ class ConfigurationCacheEnvironmentKey(
 
     private
     fun Hasher.putDevelocityUrl() {
-        startParameter.develocityUrl?.let(::putString)
+        val develocityUrl = startParameter.develocityUrl
+        if (develocityUrl != null) {
+            putString(develocityUrl)
+        }
     }
 
     private
     fun Hasher.putDevelocityPluginVersion() {
-        startParameter.develocityPluginVersion?.let(::putString)
+        val develocityPluginVersion = startParameter.develocityPluginVersion
+        if (develocityPluginVersion != null) {
+            putString(develocityPluginVersion)
+        }
     }
 
     private
@@ -127,6 +131,10 @@ class ConfigurationCacheEnvironmentKey(
         list.forEach(::putString)
     }
 
+    /**
+     * Returns the path of [target] relative to [base] if
+     * [target] is a child of [base] or `null` otherwise.
+     */
     private
     fun relativeChildPathOrNull(target: File, base: File): String? =
         relativePathOf(target, base).takeIf { !it.startsWith('.') }
