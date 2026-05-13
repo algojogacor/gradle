@@ -143,6 +143,12 @@ class DefaultConfigurationCache internal constructor(
     val entryStore by entryStoreDelegate
 
     private
+    var supersetStoredTasks: List<String>? = null
+
+    override val storedRequestedTasksIfSuperset: List<String>?
+        get() = supersetStoredTasks
+
+    private
     val cacheIO by lazy { host.service<ConfigurationCacheBuildTreeIO>() }
 
     private

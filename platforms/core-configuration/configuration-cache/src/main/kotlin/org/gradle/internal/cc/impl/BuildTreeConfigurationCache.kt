@@ -81,5 +81,14 @@ interface BuildTreeConfigurationCache {
     // This is a temporary property to allow migration from a root build scoped cache to a build tree scoped cache
     val isLoaded: Boolean
 
+    /**
+     * If the current build is a superset-load — i.e. it has loaded a Configuration Cache
+     * entry whose stored task list is a strict superset of the current request — this
+     * returns the stored task list. Used by the work-graph preparer to synthesize
+     * `-x`-style filters that drop stored-but-not-requested tasks. Returns null for
+     * cold miss, store, exact-match load, or partial-load (Update). See spec §6.
+     */
+    val storedRequestedTasksIfSuperset: List<String>?
+
     class WorkGraphResult(val graph: BuildTreeWorkGraph.FinalizedGraph, val wasLoadedFromCache: Boolean, val entryDiscarded: Boolean)
 }
