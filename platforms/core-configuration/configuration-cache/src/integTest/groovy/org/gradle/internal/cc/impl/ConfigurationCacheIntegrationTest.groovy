@@ -284,6 +284,44 @@ class ConfigurationCacheIntegrationTest extends AbstractConfigurationCacheIntegr
         result.assertTasksScheduled(":a")
     }
 
+    def "cache entry is keyed by requested task selection across three tasks"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        buildFile << """
+            ['a', 'b', 'c'].each { name ->
+                tasks.register(name) {
+                    doLast { println name }
+                }
+            }
+        """
+
+        when:
+        configurationCacheRun "a", "b", "c"
+
+        then:
+        configurationCache.assertStateStored()
+        outputContains("a")
+        outputContains("b")
+        outputContains("c")
+        result.assertTasksExecuted(":a", ":b", ":c")
+
+        when:
+        configurationCacheRun "a", "b", "c"
+
+        then:
+        configurationCache.assertStateLoaded()
+        result.assertTasksExecuted(":a", ":b", ":c")
+
+        when:
+        configurationCacheRun "a"
+
+        then:
+        configurationCache.assertStateStored()
+        result.assertTasksExecuted(":a")
+        result.assertTasksNotScheduled(":b")
+        result.assertTasksNotScheduled(":c")
+    }
+
     def "configuration cache for multi-level projects"() {
         given:
         createDirs("a", "a/b", "a/c")
