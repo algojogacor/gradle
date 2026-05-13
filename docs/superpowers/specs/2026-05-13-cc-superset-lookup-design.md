@@ -16,6 +16,7 @@ Example: a build that stored its CC entry for `[a, b, c]` should be reused when 
 - Smarter handling of dependency relationships between stored and requested tasks. If a stored task that gets filtered is a transitive dependency of a requested task, the build will fail with the existing `-x` error message — exactly as if the user had typed `-x <task>` themselves.
 - Walking through multiple superset candidates if the smallest fails fingerprint validation. On fingerprint miss we fall straight through to a fresh store.
 - Refactoring the existing `candidates.bin` mechanism. The new superset index is additive; some metadata redundancy is accepted for v1.
+- Fine-grained per-task tracking of which graph members a `whenReady` callback observed. We use a conservative all-or-nothing "task graph was accessed" flag (see §1.5).
 
 ## Locked design decisions
 
@@ -28,6 +29,7 @@ Example: a build that stored its CC entry for `[a, b, c]` should be reused when 
 | Q5 | Exact match wins; else smallest superset; LRU tiebreak | Minimizes work-graph filtering; intuitive user expectation. |
 | Q6 | Fingerprint failure → miss → store (no walking) | Fingerprint invalidation is typically systemic; walking wastes I/O. |
 | Q7 | Entry directories are source of truth; index self-heals on read | Avoids coupling generic LRU cleanup to CC-specific index. |
+| Q8 | Per-entry `taskGraphAccessed` flag; flagged entries are exact-match only | Superset reuse with `whenReady`/graph-query callbacks would silently violate the assumptions baked into the stored state. |
 
 ## Architecture
 
@@ -40,6 +42,25 @@ Specifically: Gradle version, included builds, build-action requirements, offlin
 **Duplication accepted for v1**: the hash-input list is duplicated between `ConfigurationCacheKey` and `ConfigurationCacheEnvironmentKey`. Risk: a new component added to `ConfigurationCacheKey` and forgotten in the environment key would group incompatible entries together. Mitigation: unit test that mutates each `ConfigurationCacheStartParameter`-derived field and asserts the env key changes iff the full key changes (except for `requestedTaskNames`).
 
 `ConfigurationCacheKey` itself is **not modified**.
+
+### 1.5 Task-graph access tracking (correctness gate)
+
+**Problem.** Today, `requestedTaskNames` is part of the cache key, so a build that calls `gradle.taskGraph.hasTask(":b")` or registers `gradle.taskGraph.whenReady { ... }` is implicitly fingerprinted by its task list — different requests produce different keys and different stored entries. Our superset design reuses an entry stored for `[a, b, c]` to serve a request for `[a]`. The serialized entry encodes configuration decisions and per-task mutations made under the assumption that the graph contained `b` and `c` (because `whenReady` callbacks ran *after* `DefaultTaskExecutionGraph.populate` snapshotted `[a, b, c]`, and their mutations were captured into CC by `saveWorkGraph` afterwards). Reusing that state while filtering `b` and `c` out of the work graph produces silent inconsistency.
+
+**Mechanism.** Detect at store time whether *user code* interacted with the task graph; persist a flag with the index entry; exclude flagged entries from superset (but not exact) matching at lookup time.
+
+**What counts as "access"** (conservative all-or-nothing for v1):
+- A user-registered `whenReady(Closure)` / `whenReady(Action)` callback fires (`DefaultTaskExecutionGraph.kt:176, 189`).
+- A user-registered `TaskExecutionGraphListener.graphPopulated(...)` fires (`line 156`).
+- A user-registered `addExecutionListener` fires (`line 196`).
+- A user-registered `beforeTask` / `afterTask` / `addTaskExecutionListener` listener fires.
+- User code calls any of `hasTask(String|Task)`, `findTask`, `getAllTasks`, `getFilteredTasks`, `size`, `hasScheduledWork`, `collectScheduledWork` after `populate` has fired.
+
+**Internal vs. user distinction.** Gradle's own internals query the task graph during CC store — e.g. `ConfigurationCacheState.kt:308` (`gradle.taskGraph.hasScheduledWork()`) and `:504` (`collectScheduledWork()`). These calls must NOT trigger the flag. Reuse the existing `InternalListener` marker pattern (`DefaultTaskExecutionGraph.kt:251`) for listener registrations, and for direct queries instrument only the user-facing wrapper path.
+
+**Hook point.** A new tracking wrapper around `TaskExecutionGraphInternal`, modeled after `CrossProjectConfigurationReportingTaskExecutionGraph`, installed as the value returned by `GradleInternal.getTaskGraph()` when CC is in store mode. The wrapper notifies `ConfigurationCacheFingerprintController` via a new `taskGraphAccessed()` event routed through `ConfigurationCacheFingerprintEventHandler`. The controller exposes a `wasTaskGraphAccessed: Boolean` property after store completion. `DefaultConfigurationCache` reads this property when calling `recordEntry` (see §4).
+
+**Realistic implication.** Most non-trivial builds register `whenReady` callbacks via core plugins (e.g. the Java plugin's `JavaPluginConvention`, publishing plugins). Under this rule those builds become superset-ineligible — they fall back to exact-match. The optimization primarily helps simple builds without `whenReady` activity. Accepted for v1.
 
 ### 2. Index file layout
 
@@ -56,7 +77,11 @@ configuration-cache/
 - Index files live under `cache.baseDir/index/`, one file per environment key, named by `environmentKey.string`.
 - Schema (in-memory):
   ```kotlin
-  data class IndexedVariant(val fullKey: String, val requestedTasks: List<String>)
+  data class IndexedVariant(
+      val fullKey: String,
+      val requestedTasks: List<String>,
+      val taskGraphAccessed: Boolean   // §1.5
+  )
   ```
   File contains: `(magicBytes, formatVersion: Int, List<IndexedVariant>)`. Format-version mismatch → discard and treat as empty (should never happen in practice because Gradle version is in `environmentKey`; orphaned env-keys eventually get LRU-evicted via entry-dir aging).
 - Encoded using existing Gradle binary stream format (same as other CC state files).
@@ -80,7 +105,8 @@ fun findCompatibleEntry(
 fun recordEntry(
     environmentKey: ConfigurationCacheEnvironmentKey,
     fullKey: String,
-    requestedTasks: List<String>
+    requestedTasks: List<String>,
+    taskGraphAccessed: Boolean
 )
 
 data class CompatibleEntry(
@@ -95,6 +121,7 @@ data class CompatibleEntry(
 3. Open `baseDir/index/<environmentKey.string>.bin`. Absent → return `null`.
 4. Deserialize the variant list.
 5. Filter variants to those whose `requestedTasks` is a superset of the current request (using set semantics: `current.toSet() ⊆ stored.toSet()`).
+5a. **Task-graph eligibility filter** (§1.5): drop any variant where `taskGraphAccessed == true` AND `requestedTasks.toSet() != current.toSet()`. Flagged variants stay eligible as exact matches but never as strict supersets.
 6. **Exact match preferred**: if a variant exists with `requestedTasks.toSet() == current.toSet()`, choose it.
 7. Else **smallest superset**: order by `requestedTasks.size` ascending. Ties broken by most recent access time (`fileAccessTimeJournal.getLastAccessTime(dirForEntry(variant.fullKey))`).
 8. **Self-heal**: `dirForEntry(chosen.fullKey).exists()` — if false, drop the row from the in-memory list, mark file dirty, retry from step 5.
@@ -104,7 +131,7 @@ data class CompatibleEntry(
 `recordEntry` algorithm:
 1. Same args-or-`-` guard: skip recording. (No harm — the entry just won't be findable as a superset later.)
 2. Inside `cache.withFileLock`, open/create the env-key index file.
-3. Upsert (`removeIf fullKey == new.fullKey; append new`) and write back.
+3. Upsert (`removeIf fullKey == new.fullKey; append new`) — `taskGraphAccessed` comes from `ConfigurationCacheFingerprintController.wasTaskGraphAccessed` after store completion (§1.5). Write back.
 
 **Lock-held-across-both**: per Q4 user direction. Prevents concurrent eviction of the chosen entry between selection and load. Cost: builds in the same project tree serialize their CC startup. Acceptable; today's `useForStateLoad` already grabs the same lock.
 
@@ -186,6 +213,20 @@ Store with `[test, --tests, FooTest]`. Re-run with `[test]`. Expectation: args-g
 
 Store with `[a, b, c]` and `-Dfoo=1`. Re-run with `[a]` and `-Dfoo=2`. Expectation: different `environmentKey`, no superset match, store from cold.
 
+### Test 6: task-graph access disqualifies entry from superset reuse
+
+Two sub-scenarios in the same test class:
+
+**6a (negative — flag set, superset blocked):** Build script declares three independent tasks `a`, `b`, `c` AND registers `gradle.taskGraph.whenReady { taskGraph.allTasks.each { /* observe */ } }`. Store with `[a, b, c]`. Re-run with `[a]`. Expectation: `configurationCache.assertStateStored()` (NOT loaded) — the superset lookup rejected the flagged entry, fell through to cold store. Re-run with `[a, b, c]`: state is loaded (exact match still works for flagged entries).
+
+**6b (positive — no flag, superset works):** Identical task setup but no `whenReady` (and no other task-graph access). Store with `[a, b, c]`. Re-run with `[a]`. Expectation: `configurationCache.assertStateLoaded()`, `assertTasksNotScheduled(":b")`, `assertTasksNotScheduled(":c")` — superset reuse works as in Test 1.
+
+Together these prove the flag is honored at lookup and that the disqualification is *narrowly* about superset matching, not exact-match.
+
+### Test 7: Gradle-internal task-graph queries do NOT trigger the flag
+
+Build with three independent tasks and no user-code task-graph access. The CC store path itself calls `gradle.taskGraph.hasScheduledWork()` and `collectScheduledWork()` (`ConfigurationCacheState.kt:308, 504`). Store with `[a, b, c]`, re-run with `[a]`. Expectation: superset reuse works (`assertStateLoaded`, b/c not scheduled). This proves the internal/user distinction (§1.5) is correctly implemented.
+
 ## Open implementation questions (for the implementation plan, not for design)
 
 - Exact placement of the `findCompatibleEntry` call in `DefaultConfigurationCache.initializeCacheEntry` / `determineBasicCacheAction` — needs care because the current code computes `cacheKey.string` eagerly and uses it for several side concerns (problem reports, build operations).
@@ -196,14 +237,16 @@ Store with `[a, b, c]` and `-Dfoo=1`. Re-run with `[a]` and `-Dfoo=2`. Expectati
 
 **New**:
 - `platforms/core-configuration/configuration-cache/src/main/kotlin/org/gradle/internal/cc/impl/ConfigurationCacheEnvironmentKey.kt`
+- A new tracking wrapper around `TaskExecutionGraphInternal` (likely `platforms/core-configuration/configuration-cache/src/main/kotlin/org/gradle/internal/cc/impl/fingerprint/TaskGraphAccessTrackingTaskExecutionGraph.kt`) installed via the existing CC Gradle-wrapping path.
 
 **Modified**:
-- `ConfigurationCacheRepository.kt` — add `findCompatibleEntry`, `recordEntry`, `IndexedVariant`, `CompatibleEntry`; exclude `index/` from cleanup finder.
-- `DefaultConfigurationCache.kt` — call `findCompatibleEntry` before `forKey`; stash `storedRequestedTasks`; expose `storedRequestedTasksIfSuperset`; call `recordEntry` after store.
+- `ConfigurationCacheRepository.kt` — add `findCompatibleEntry`, `recordEntry`, `IndexedVariant` (with `taskGraphAccessed`), `CompatibleEntry`; exclude `index/` from cleanup finder.
+- `DefaultConfigurationCache.kt` — call `findCompatibleEntry` before `forKey`; stash `storedRequestedTasks`; expose `storedRequestedTasksIfSuperset`; read `wasTaskGraphAccessed` from fingerprint controller; pass to `recordEntry` after store.
 - `BuildTreeConfigurationCache.kt` (interface) — add `storedRequestedTasksIfSuperset` property.
 - `ConfigurationCacheAwareBuildTreeWorkGraphPreparer.kt` — constructor expansion; superset-filter synthesis.
-- `BuildTreeModelControllerServices.kt` — register `ConfigurationCacheEnvironmentKey`.
-- `ConfigurationCacheIntegrationTest.groovy` — add Tests 2-5 above.
+- `ConfigurationCacheFingerprintController.kt` / `ConfigurationCacheFingerprintEventHandler.kt` — add `taskGraphAccessed()` event; expose `wasTaskGraphAccessed` flag.
+- `BuildTreeModelControllerServices.kt` — register `ConfigurationCacheEnvironmentKey`; wire the task-graph tracking wrapper into store-mode Gradle.
+- `ConfigurationCacheIntegrationTest.groovy` — add Tests 2-7 above.
 
 **Unmodified by design**:
 - `ConfigurationCacheKey.kt`
