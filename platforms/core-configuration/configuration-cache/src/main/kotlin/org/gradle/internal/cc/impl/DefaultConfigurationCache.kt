@@ -161,6 +161,17 @@ class DefaultConfigurationCache internal constructor(
     private
     var supersetStoredTasks: List<String>? = null
 
+    private
+    var supersetMissFallback = false
+
+    private
+    val storeForWriting: ConfigurationCacheStateStore
+        get() = if (supersetMissFallback) {
+            cacheRepository.forKey(cacheKey.string)
+        } else {
+            store
+        }
+
     override val storedRequestedTasksIfSuperset: List<String>?
         get() = supersetStoredTasks
 
@@ -506,6 +517,12 @@ class DefaultConfigurationCache internal constructor(
                         checkedFingerprint.reason.render()
                     )
                     logBootstrapSummary(description)
+                    if (supersetStoredTasks != null || effectiveStoreKey != cacheKey.string) {
+                        // We were routed to a superset entry, but its fingerprint is stale.
+                        // Per spec Q6, don't walk to another candidate — just store fresh at cacheKey.string.
+                        supersetStoredTasks = null
+                        supersetMissFallback = true
+                    }
                     Store.withDescription(description)
                 }
 
@@ -602,7 +619,7 @@ class DefaultConfigurationCache internal constructor(
         }
 
     private
-    fun updateCandidateEntries(update: List<CandidateEntry>.() -> List<CandidateEntry>) = store.useForStore {
+    fun updateCandidateEntries(update: List<CandidateEntry>.() -> List<CandidateEntry>) = storeForWriting.useForStore {
         val existingEntries = readCandidateEntries()
         val newEntries = update(existingEntries)
         if (existingEntries != newEntries) {
