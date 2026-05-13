@@ -365,8 +365,13 @@ class ConfigurationCacheRepository(
         )
 
     private
-    fun cleanupEligibleFilesFinder() =
-        SingleDepthFilesFinder(cleanupDepth)
+    fun cleanupEligibleFilesFinder(): FilesFinder {
+        val delegate = SingleDepthFilesFinder(cleanupDepth)
+        return object : FilesFinder {
+            override fun find(baseDir: File, filter: java.io.FileFilter) =
+                delegate.find(baseDir, filter).filter { it.name != INDEX_DIR_NAME }
+        }
+    }
 
     private
     val fileAccessTracker by unsafeLazy {
