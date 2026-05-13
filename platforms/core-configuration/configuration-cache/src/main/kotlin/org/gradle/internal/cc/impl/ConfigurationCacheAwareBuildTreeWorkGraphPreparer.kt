@@ -24,16 +24,26 @@ import org.gradle.internal.buildtree.DefaultBuildTreeWorkGraphPreparer
 
 
 class ConfigurationCacheAwareBuildTreeWorkGraphPreparer(
-    buildRegistry: BuildStateRegistry,
-    buildTaskSelector: BuildTaskSelector,
+    private val buildRegistry: BuildStateRegistry,
+    private val taskSelector: BuildTaskSelector,
     private val cache: BuildTreeConfigurationCache
 ) : BuildTreeWorkGraphPreparer {
 
-    private val delegate = DefaultBuildTreeWorkGraphPreparer(buildRegistry, buildTaskSelector)
+    private val delegate = DefaultBuildTreeWorkGraphPreparer(buildRegistry, taskSelector)
 
     override fun prepareToScheduleTasks(workGraph: BuildTreeWorkGraph.Builder) {
         if (!cache.isLoaded) {
             delegate.prepareToScheduleTasks(workGraph)
-        } // else, not required
+            return
+        }
+        val storedTasks = cache.storedRequestedTasksIfSuperset ?: return
+        val rootBuild = buildRegistry.rootBuild
+        val requestedTasks = rootBuild.mutableModel.startParameter.taskNames.toSet()
+        val tasksToFilter = storedTasks.filterNot { it in requestedTasks }
+        if (tasksToFilter.isEmpty()) return
+        for (taskName in tasksToFilter) {
+            val filter = taskSelector.resolveExcludedTaskName(rootBuild, taskName)
+            workGraph.addFilter(filter.build, filter.filter)
+        }
     }
 }
