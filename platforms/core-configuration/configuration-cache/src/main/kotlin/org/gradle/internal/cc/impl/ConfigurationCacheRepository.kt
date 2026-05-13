@@ -64,6 +64,75 @@ class ConfigurationCacheRepository(
         return StoreImpl(dirForEntry(cacheKey))
     }
 
+    fun findCompatibleEntry(
+        environmentKey: ConfigurationCacheEnvironmentKey,
+        requestedTasks: List<String>
+    ): CompatibleEntry? {
+        // v1 args/exclusion guard: any token starting with '-' falls back to exact-match path.
+        if (requestedTasks.any { it.startsWith("-") }) return null
+
+        return withFileLockNullable {
+            val indexFile = SupersetIndexFile(indexFileFor(environmentKey))
+            val variants = indexFile.read().toMutableList()
+            if (variants.isEmpty()) return@withFileLockNullable null
+
+            var dirty = false
+            while (true) {
+                val chosen = pickWithTieBreak(variants, requestedTasks) ?: break
+                val dir = dirForEntry(chosen.fullKey)
+                if (dir.exists()) {
+                    if (dirty) indexFile.write(variants)
+                    return@withFileLockNullable CompatibleEntry(chosen.fullKey, chosen.requestedTasks)
+                }
+                variants.remove(chosen)
+                dirty = true
+            }
+            if (dirty) indexFile.write(variants)
+            null
+        }
+    }
+
+    fun recordEntry(
+        environmentKey: ConfigurationCacheEnvironmentKey,
+        fullKey: String,
+        requestedTasks: List<String>,
+        taskGraphAccessed: Boolean
+    ) {
+        if (requestedTasks.any { it.startsWith("-") }) return
+        cache.withFileLock(Supplier {
+            val indexFile = SupersetIndexFile(indexFileFor(environmentKey))
+            val variants = indexFile.read().toMutableList()
+            variants.removeIf { it.fullKey == fullKey }
+            variants.add(IndexedVariant(fullKey, requestedTasks, taskGraphAccessed))
+            indexFile.write(variants)
+        })
+    }
+
+    private
+    fun pickWithTieBreak(
+        variants: List<IndexedVariant>,
+        requested: List<String>
+    ): IndexedVariant? {
+        val chosen = SupersetIndex.selectBestMatch(variants, requested) ?: return null
+        val requestedSet = requested.toSet()
+        val isExact = chosen.requestedTasks.toSet() == requestedSet
+        if (isExact) return chosen
+        // For tied smallest-supersets, prefer most-recently-accessed entry.
+        val tieSize = chosen.requestedTasks.size
+        return variants
+            .filter { v ->
+                !v.taskGraphAccessed &&
+                    v.requestedTasks.size == tieSize &&
+                    requestedSet.all { it in v.requestedTasks }
+            }
+            .maxByOrNull { fileAccessTimeJournal.getLastAccessTime(dirForEntry(it.fullKey)) }
+            ?: chosen
+    }
+
+    private
+    fun indexFileFor(environmentKey: ConfigurationCacheEnvironmentKey): File =
+        cache.baseDir.resolve(INDEX_DIR_NAME).resolve("${environmentKey.string}.bin")
+
     interface CleanupContext {
         val eligibleFilesFinder: FilesFinder
         fun dirForEntry(entry: String): File
@@ -322,9 +391,22 @@ class ConfigurationCacheRepository(
             }
         )
 
+    @Suppress("UNCHECKED_CAST")
+    private
+    fun <T> withFileLockNullable(action: () -> T?): T? {
+        // Wrap result in an array (non-nullable) to avoid Runnable/Supplier ambiguity
+        // that occurs when Supplier<T?> is used with a nullable T.
+        val box = cache.withFileLock(Supplier { arrayOfNulls<Any>(1).also { it[0] = action() } })
+        return box[0] as T?
+    }
+
     private
     fun dirForEntry(cacheKey: String) =
         cache.baseDir.resolve(cacheKey)
+
+    private companion object {
+        private const val INDEX_DIR_NAME = "index"
+    }
 }
 
 
