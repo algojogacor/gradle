@@ -1,0 +1,86 @@
+/*
+ * Copyright 2026 the original author or authors.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ */
+
+package org.gradle.internal.cc.impl
+
+import org.gradle.api.internal.StartParameterInternal
+import org.gradle.initialization.layout.BuildLayout
+import org.gradle.internal.buildoption.DefaultInternalOptions
+import org.gradle.internal.buildtree.RunTasksRequirements
+import org.gradle.internal.buildtree.control.BuildModelParametersProvider
+import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
+import org.gradle.internal.encryption.EncryptionConfiguration
+import org.gradle.internal.hash.HashCode
+import org.gradle.internal.hash.Hashing
+import org.gradle.internal.initialization.layout.BuildTreeLocations
+import org.gradle.internal.scripts.DefaultScriptFileResolver
+import org.gradle.test.fixtures.file.TestNameTestDirectoryProvider
+import org.gradle.util.internal.EncryptionAlgorithm
+import org.gradle.util.internal.SupportedEncryptionAlgorithm
+import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.CoreMatchers.not
+import org.hamcrest.MatcherAssert.assertThat
+import org.junit.Rule
+import org.junit.Test
+
+
+class ConfigurationCacheEnvironmentKeyTest {
+
+    @JvmField
+    @Rule
+    val testDirectoryProvider = TestNameTestDirectoryProvider(javaClass)
+
+    @Test
+    fun `env key ignores requested task names`() {
+        assertThat(
+            envKeyStringFromStartParameter { setTaskNames(listOf("a", "b", "c")) },
+            equalTo(envKeyStringFromStartParameter { setTaskNames(listOf("a")) })
+        )
+    }
+
+    @Test
+    fun `env key honours --offline`() {
+        assertThat(
+            envKeyStringFromStartParameter { isOffline = true },
+            not(equalTo(envKeyStringFromStartParameter { }))
+        )
+    }
+
+    @Test
+    fun `env key honours excluded task names`() {
+        assertThat(
+            envKeyStringFromStartParameter { setExcludedTaskNames(listOf("foo")) },
+            not(equalTo(envKeyStringFromStartParameter { }))
+        )
+    }
+
+    private
+    fun envKeyStringFromStartParameter(configure: StartParameterInternal.() -> Unit): String {
+        val startParameter = StartParameterInternal().apply(configure)
+        val internalOptions = DefaultInternalOptions(mapOf())
+        return ConfigurationCacheEnvironmentKey(
+            ConfigurationCacheStartParameter(
+                BuildTreeLocations(BuildLayout(file("root"), null, DefaultScriptFileResolver())),
+                startParameter,
+                internalOptions,
+                BuildModelParametersProvider.parameters(RunTasksRequirements(startParameter), internalOptions),
+            ),
+            RunTasksRequirements(startParameter),
+            object : EncryptionConfiguration {
+                override val encryptionKeyHashCode: HashCode get() = Hashing.newHasher().hash()
+                override val isEncrypting: Boolean get() = false
+                override val encryptionAlgorithm: EncryptionAlgorithm get() = SupportedEncryptionAlgorithm.getDefault()
+            }
+        ).string
+    }
+
+    private
+    fun file(path: String) = testDirectoryProvider.file(path)
+}
