@@ -100,8 +100,7 @@ class SupersetIndexFile(private val file: java.io.File) {
                 }
             }
         } catch (_: java.io.IOException) {
-            return emptyList()
-        } catch (_: java.io.EOFException) {
+            // Covers EOFException (subclass) too — partial/corrupt files fall back to empty.
             return emptyList()
         }
     }

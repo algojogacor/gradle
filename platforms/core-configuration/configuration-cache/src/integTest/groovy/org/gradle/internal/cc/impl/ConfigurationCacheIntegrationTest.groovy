@@ -546,10 +546,6 @@ class ConfigurationCacheIntegrationTest extends AbstractConfigurationCacheIntegr
         result.assertTasksNotScheduled(":c")
     }
 
-    // :a:test :b:test :c:test :d:test
-    // a and b fail
-    // :a:test --tests MyClassTest
-
     def "cache hit for sibling selection excludes other tasks' dependencies"() {
         given:
         def configurationCache = newConfigurationCacheFixture()
