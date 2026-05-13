@@ -1,0 +1,211 @@
+# Configuration Cache Superset Lookup — Design
+
+**Date**: 2026-05-13
+**Status**: Approved for implementation planning
+**Target test**: `ConfigurationCacheIntegrationTest."cache entry is keyed by requested task selection across three tasks"`
+
+## Goal
+
+Allow the configuration cache to reuse a previously stored entry whose requested task list is a strict *superset* of the current request, filtering the loaded work graph down to only the currently requested tasks (plus their transitive dependencies).
+
+Example: a build that stored its CC entry for `[a, b, c]` should be reused when the next invocation runs only `[a]`, with `b` and `c` not scheduled.
+
+## Non-goals (v1)
+
+- Superset matching when either the stored entry or the current request includes task arguments (e.g. `--tests Foo`) or task-exclusions (`-x foo`). These cases fall back to exact-match behavior (unchanged from today).
+- Smarter handling of dependency relationships between stored and requested tasks. If a stored task that gets filtered is a transitive dependency of a requested task, the build will fail with the existing `-x` error message — exactly as if the user had typed `-x <task>` themselves.
+- Walking through multiple superset candidates if the smallest fails fingerprint validation. On fingerprint miss we fall straight through to a fresh store.
+- Refactoring the existing `candidates.bin` mechanism. The new superset index is additive; some metadata redundancy is accepted for v1.
+
+## Locked design decisions
+
+| # | Decision | Rationale |
+|---|----------|-----------|
+| Q1 | Match on literal CLI strings only | Cheapest correct semantics; matches test as written. |
+| Q2 | Bare task names only — args or `-x` → exact-match fallback | Args/exclusions uncommon enough to defer; v1 scope. |
+| Q3 | Prune via `BuildTreeWorkGraph.Builder.addFilter` in `ConfigurationCacheAwareBuildTreeWorkGraphPreparer` | Reuses existing `-x` machinery; makes `assertTasksNotScheduled` pass. |
+| Q4 | External per-env-key index file alongside existing entry dirs | Keeps on-disk entry format unchanged; environment-key check is the first gate. |
+| Q5 | Exact match wins; else smallest superset; LRU tiebreak | Minimizes work-graph filtering; intuitive user expectation. |
+| Q6 | Fingerprint failure → miss → store (no walking) | Fingerprint invalidation is typically systemic; walking wastes I/O. |
+| Q7 | Entry directories are source of truth; index self-heals on read | Avoids coupling generic LRU cleanup to CC-specific index. |
+
+## Architecture
+
+### 1. New type: `ConfigurationCacheEnvironmentKey`
+
+New class, sibling of the unchanged `ConfigurationCacheKey`. Same scope (`@ServiceScope(Scope.BuildTree::class)`), same injected dependencies (`ConfigurationCacheStartParameter`, `BuildActionModelRequirements`, `EncryptionConfiguration`). Hashes the same components as `ConfigurationCacheKey` *except* `startParameter.requestedTaskNames`.
+
+Specifically: Gradle version, included builds, build-action requirements, offline flag, isolated-projects flag, build-scan toggle, Develocity URL/version, encryption flags + key hash, dedup flag, fine-grained-property-tracking flag, integrity-check flag, **excluded task names**, and the project-dir/current-dir relative-path bits used for relative-name resolution. Excluded tasks stay in the environment key (per Q2, any exclusion forces exact-match — different `-x` means different env scope, so the index never has to consider it).
+
+**Duplication accepted for v1**: the hash-input list is duplicated between `ConfigurationCacheKey` and `ConfigurationCacheEnvironmentKey`. Risk: a new component added to `ConfigurationCacheKey` and forgotten in the environment key would group incompatible entries together. Mitigation: unit test that mutates each `ConfigurationCacheStartParameter`-derived field and asserts the env key changes iff the full key changes (except for `requestedTaskNames`).
+
+`ConfigurationCacheKey` itself is **not modified**.
+
+### 2. Index file layout
+
+```
+configuration-cache/
+  index/
+    <environmentKey1>.bin
+    <environmentKey2>.bin
+  <fullKey1>/              ← unchanged: dir holding candidates.bin, etc.
+  <fullKey2>/
+  ...
+```
+
+- Index files live under `cache.baseDir/index/`, one file per environment key, named by `environmentKey.string`.
+- Schema (in-memory):
+  ```kotlin
+  data class IndexedVariant(val fullKey: String, val requestedTasks: List<String>)
+  ```
+  File contains: `(magicBytes, formatVersion: Int, List<IndexedVariant>)`. Format-version mismatch → discard and treat as empty (should never happen in practice because Gradle version is in `environmentKey`; orphaned env-keys eventually get LRU-evicted via entry-dir aging).
+- Encoded using existing Gradle binary stream format (same as other CC state files).
+
+### 3. LRU cleanup interaction
+
+The existing `LeastRecentlyUsedCacheCleanup` uses `SingleDepthFilesFinder(cleanupDepth = 1)` against `cache.baseDir`. Without intervention, `index/` would appear as one depth-1 entry and be evaluated for deletion.
+
+**Fix**: wrap `cleanupEligibleFilesFinder()` in `ConfigurationCacheRepository` to exclude the `index` directory from its results. Index files never get LRU-evicted; their `requestedTasks` rows self-heal on read when the underlying `fullKey` entry dir is gone (Q7).
+
+Size growth is bounded — one file per (Gradle version × distinct environment configuration). Tiny for any realistic project.
+
+### 4. New API on `ConfigurationCacheRepository`
+
+```kotlin
+fun findCompatibleEntry(
+    environmentKey: ConfigurationCacheEnvironmentKey,
+    requestedTasks: List<String>
+): CompatibleEntry?
+
+fun recordEntry(
+    environmentKey: ConfigurationCacheEnvironmentKey,
+    fullKey: String,
+    requestedTasks: List<String>
+)
+
+data class CompatibleEntry(
+    val fullKey: String,
+    val storedRequestedTasks: List<String>
+)
+```
+
+`findCompatibleEntry` algorithm:
+1. **Args/exclusions guard**: if any token in `requestedTasks` starts with `-`, return `null`. (v1 heuristic per Q2.)
+2. Caller invokes `findCompatibleEntry` from within an outer `cache.withFileLock` block that also contains the subsequent entry load (`useForStateLoad`). Both `findCompatibleEntry` and the entry-load path use the same lock instance, which is re-entrant for the same thread — so concurrent eviction of the chosen entry between selection and load is prevented. The repository API must document this requirement explicitly. An alternative implementation would expose `findCompatibleEntryAndLoad(...)` as a single combined operation, eliminating the precondition; chosen during implementation planning.
+3. Open `baseDir/index/<environmentKey.string>.bin`. Absent → return `null`.
+4. Deserialize the variant list.
+5. Filter variants to those whose `requestedTasks` is a superset of the current request (using set semantics: `current.toSet() ⊆ stored.toSet()`).
+6. **Exact match preferred**: if a variant exists with `requestedTasks.toSet() == current.toSet()`, choose it.
+7. Else **smallest superset**: order by `requestedTasks.size` ascending. Ties broken by most recent access time (`fileAccessTimeJournal.getLastAccessTime(dirForEntry(variant.fullKey))`).
+8. **Self-heal**: `dirForEntry(chosen.fullKey).exists()` — if false, drop the row from the in-memory list, mark file dirty, retry from step 5.
+9. Empty list → if any rows were dropped, rewrite the index file before returning. Return `null`.
+10. Return `CompatibleEntry(chosen.fullKey, chosen.requestedTasks)`. Rewrite index file before releasing lock if dirty.
+
+`recordEntry` algorithm:
+1. Same args-or-`-` guard: skip recording. (No harm — the entry just won't be findable as a superset later.)
+2. Inside `cache.withFileLock`, open/create the env-key index file.
+3. Upsert (`removeIf fullKey == new.fullKey; append new`) and write back.
+
+**Lock-held-across-both**: per Q4 user direction. Prevents concurrent eviction of the chosen entry between selection and load. Cost: builds in the same project tree serialize their CC startup. Acceptable; today's `useForStateLoad` already grabs the same lock.
+
+### 5. Wiring into `DefaultConfigurationCache`
+
+Today:
+
+```kotlin
+private val storeDelegate = lazy { cacheRepository.forKey(cacheKey.string) }
+```
+
+Where `cacheKey.string` is the full key. Each lookup goes through this single `forKey` call.
+
+New behavior in `initializeCacheEntry()` / `determineBasicCacheAction()`:
+
+1. Call `cacheRepository.findCompatibleEntry(environmentKey, requestedTaskNames)`.
+2. If result is `null`:
+   - Existing path unchanged. `store` resolves to `cacheRepository.forKey(cacheKey.string)`. On `Store` action completing successfully, call `cacheRepository.recordEntry(environmentKey, cacheKey.string, requestedTaskNames)`.
+3. If result is `CompatibleEntry(fullKey, storedTasks)`:
+   - `store` resolves to `cacheRepository.forKey(fullKey)` instead of `cacheRepository.forKey(cacheKey.string)`.
+   - Run the **existing** fingerprint check (`searchForValidEntry` over `candidates.bin`) against this store.
+   - On `Valid` fingerprint: proceed to `Load`. Stash `storedTasks` on `DefaultConfigurationCache` for the preparer (see §6) — but only if `storedTasks.toSet() != requestedTaskNames.toSet()` (exact match → no filtering needed).
+   - On `Invalid` fingerprint (Q6): treat as miss. Fall through to `Store` with `cacheKey.string` as the new entry's directory. After successful store, `recordEntry` adds the new variant to the index.
+
+**`ConfigurationCacheKey` becomes nearly unreferenced by the repository layer**, but the class is unmodified — it still feeds `ConfigurationCacheProblems` reports and continues to name the entry directory on a cold miss.
+
+### 6. Work-graph pruning
+
+New property on `BuildTreeConfigurationCache`:
+
+```kotlin
+val storedRequestedTasksIfSuperset: List<String>?
+```
+
+- Returns the stored task list **only when** the current build is loading from a strict-superset entry (stored set ⊋ requested set).
+- Returns `null` for cold miss, store, exact-match load, or partial-load (`Update`).
+
+`ConfigurationCacheAwareBuildTreeWorkGraphPreparer` constructor gains `BuildStateRegistry`, `BuildTaskSelector`, and `ConfigurationCacheStartParameter` (or root build's `StartParameter`).
+
+```kotlin
+override fun prepareToScheduleTasks(workGraph: BuildTreeWorkGraph.Builder) {
+    if (!cache.isLoaded) {
+        delegate.prepareToScheduleTasks(workGraph)
+        return
+    }
+    val storedTasks = cache.storedRequestedTasksIfSuperset ?: return
+    val requestedTasks = startParameter.requestedTaskNames.toSet()
+    val tasksToFilter = storedTasks.filterNot { it in requestedTasks }
+    if (tasksToFilter.isEmpty()) return
+    val rootBuild = buildRegistry.rootBuild
+    for (taskName in tasksToFilter) {
+        val filter = taskSelector.resolveExcludedTaskName(rootBuild, taskName)
+        workGraph.addFilter(filter.getBuild(), filter.getFilter())
+    }
+}
+```
+
+This is the same mechanism `DefaultBuildTreeWorkGraphPreparer.prepareToScheduleTasks` uses for `-x` exclusions. The synthesized `Spec<Task>` filters cause the named tasks to be removed from the scheduled `ExecutionPlan`, which is what makes `assertTasksNotScheduled(":b")` and `assertTasksNotScheduled(":c")` pass.
+
+## Acceptance tests
+
+### Test 1 (already present): three independent tasks, request subset
+
+`ConfigurationCacheIntegrationTest."cache entry is keyed by requested task selection across three tasks"` — independent tasks `a`, `b`, `c`. Store with `[a, b, c]`, run again with `[a, b, c]` (exact-match reload), run again with `[a]` (superset reload, `b` and `c` filtered out and not scheduled).
+
+### Test 2 (NEW): superset with dependency must fail with existing `-x` error
+
+Same setup as Test 1, but `tasks.named("a") { dependsOn("b") }`. Store with `[a, b, c]`. Re-run with `[a]`. Expectation: superset match picks the stored entry and synthesizes a filter for `b` (and `c`). Because `a` depends on `b`, the scheduled plan rejects the filter exactly as `gradle -x b a` would today. The error message must be identical to what `-x b` produces — that's the proof that we're reusing the existing exclusion mechanism rather than inventing a new error path.
+
+### Test 3: index self-heal on missing entry directory
+
+Store with `[a, b, c]`. Delete the entry directory manually (simulating partial cleanup or external interference). Re-run with `[a]`. Expectation: lookup finds the index row, dies on `File.exists()`, drops the row, falls through to store. Subsequent re-run with `[a, b, c]` is a cold store.
+
+### Test 4: args trigger fallback path
+
+Store with `[test, --tests, FooTest]`. Re-run with `[test]`. Expectation: args-guard short-circuits superset matching; standard cache miss happens. (Demonstrates non-goal #1 is respected.)
+
+### Test 5: environment-key boundary
+
+Store with `[a, b, c]` and `-Dfoo=1`. Re-run with `[a]` and `-Dfoo=2`. Expectation: different `environmentKey`, no superset match, store from cold.
+
+## Open implementation questions (for the implementation plan, not for design)
+
+- Exact placement of the `findCompatibleEntry` call in `DefaultConfigurationCache.initializeCacheEntry` / `determineBasicCacheAction` — needs care because the current code computes `cacheKey.string` eagerly and uses it for several side concerns (problem reports, build operations).
+- Build-operation reporting: when we load from a superset, should the operation report the chosen `fullKey` or the would-be `cacheKey.string`? Probably the chosen `fullKey` plus an annotation indicating superset reuse.
+- `entriesPerKey` cap interaction: the existing `candidates.bin` already caps generations per `fullKey`. The new index has no cap — should it? Probably not for v1; size growth is bounded by environment-config variety.
+
+## Files touched
+
+**New**:
+- `platforms/core-configuration/configuration-cache/src/main/kotlin/org/gradle/internal/cc/impl/ConfigurationCacheEnvironmentKey.kt`
+
+**Modified**:
+- `ConfigurationCacheRepository.kt` — add `findCompatibleEntry`, `recordEntry`, `IndexedVariant`, `CompatibleEntry`; exclude `index/` from cleanup finder.
+- `DefaultConfigurationCache.kt` — call `findCompatibleEntry` before `forKey`; stash `storedRequestedTasks`; expose `storedRequestedTasksIfSuperset`; call `recordEntry` after store.
+- `BuildTreeConfigurationCache.kt` (interface) — add `storedRequestedTasksIfSuperset` property.
+- `ConfigurationCacheAwareBuildTreeWorkGraphPreparer.kt` — constructor expansion; superset-filter synthesis.
+- `BuildTreeModelControllerServices.kt` — register `ConfigurationCacheEnvironmentKey`.
+- `ConfigurationCacheIntegrationTest.groovy` — add Tests 2-5 above.
+
+**Unmodified by design**:
+- `ConfigurationCacheKey.kt`
+- Entry directory contents and `candidates.bin` schema.
+- Any external CC consumer (Tooling API, Gradle daemon, etc.).
