@@ -21,6 +21,7 @@ import org.apache.tools.ant.DirectoryScanner;
 import org.gradle.BuildAdapter;
 import org.gradle.api.initialization.Settings;
 import org.gradle.initialization.RootBuildLifecycleListener;
+import org.gradle.internal.deprecation.DeprecationLogger;
 import org.gradle.internal.event.AnonymousListenerBroadcast;
 import org.gradle.internal.event.ListenerManager;
 import org.gradle.internal.file.excludes.FileSystemDefaultExcludesListener;
@@ -58,13 +59,21 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                 Set<String> fromSettings = settings.getFileSystemDefaultExcludes().get();
                 Set<String> fromAnt = new HashSet<>(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
 
+                boolean settingsCustomized = !fromSettings.equals(baseline);
+                boolean antCustomized = !fromAnt.equals(baseline);
+
                 Set<String> resolved;
-                if (!fromSettings.equals(baseline)) {
-                    // User configured the new Settings API; it wins.
+                if (settingsCustomized) {
+                    if (antCustomized) {
+                        warnAntMutationIgnored();
+                    }
                     resolved = new LinkedHashSet<>(fromSettings);
-                } else if (!fromAnt.equals(baseline)) {
-                    // User mutated org.apache.tools.ant.DirectoryScanner directly (legacy path).
-                    // A subsequent commit adds a deprecation warning here.
+                    // PatternSpecFactory still reads DirectoryScanner directly; mirror our resolved value
+                    // there so its diff check stays consistent. This will go away when PatternSpecFactory
+                    // is refactored to read from the listener only.
+                    syncDirectoryScanner(resolved);
+                } else if (antCustomized) {
+                    warnAntMutationDeprecated();
                     resolved = fromAnt;
                 } else {
                     resolved = baseline;
@@ -94,5 +103,35 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
         currentDefaultExcludes = ImmutableList.copyOf(excludes);
         broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+    }
+
+    private static void syncDirectoryScanner(Set<String> excludes) {
+        for (String oldExclude : DirectoryScanner.getDefaultExcludes()) {
+            if (!excludes.contains(oldExclude)) {
+                DirectoryScanner.removeDefaultExclude(oldExclude);
+            }
+        }
+        for (String exclude : excludes) {
+            DirectoryScanner.addDefaultExclude(exclude);
+        }
+    }
+
+    private static void warnAntMutationDeprecated() {
+        DeprecationLogger.deprecateAction("Mutating org.apache.tools.ant.DirectoryScanner default excludes")
+            .withAdvice("Use settings.fileSystemDefaultExcludes in settings.gradle(.kts) instead. " +
+                "For example: fileSystemDefaultExcludes.add(\"**/node_modules\").")
+            .willBeRemovedInGradle10()
+            .withUpgradeGuideSection(9, "directoryscanner_default_excludes_deprecation")
+            .nagUser();
+    }
+
+    private static void warnAntMutationIgnored() {
+        DeprecationLogger.deprecateAction("Configuring file-system default excludes via both " +
+                "org.apache.tools.ant.DirectoryScanner and settings.fileSystemDefaultExcludes")
+            .withAdvice("settings.fileSystemDefaultExcludes takes precedence; the DirectoryScanner mutation is ignored. " +
+                "Remove the DirectoryScanner calls from your settings script.")
+            .willBeRemovedInGradle10()
+            .withUpgradeGuideSection(9, "directoryscanner_default_excludes_deprecation")
+            .nagUser();
     }
 }
