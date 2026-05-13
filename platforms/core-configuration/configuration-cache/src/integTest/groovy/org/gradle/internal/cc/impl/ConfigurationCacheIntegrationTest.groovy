@@ -351,6 +351,10 @@ class ConfigurationCacheIntegrationTest extends AbstractConfigurationCacheIntegr
         result.assertTasksNotScheduled(":c")
     }
 
+    // :a:test :b:test :c:test :d:test
+    // a and b fail
+    // :a:test --tests MyClassTest
+
     def "cache hit for sibling selection excludes other tasks' dependencies"() {
         given:
         def configurationCache = newConfigurationCacheFixture()
@@ -379,6 +383,51 @@ class ConfigurationCacheIntegrationTest extends AbstractConfigurationCacheIntegr
         result.assertTasksNotScheduled(":a")
         result.assertTasksNotScheduled(":c")
         result.assertTasksNotScheduled(":d")
+    }
+
+    def "cache entry is keyed by --tests filter selection"() {
+        given:
+        def configurationCache = newConfigurationCacheFixture()
+        buildFile << """
+            plugins { id 'java' }
+            ${mavenCentralRepository()}
+            testing {
+                suites {
+                    test {
+                        useJUnitJupiter()
+                    }
+                }
+            }
+        """
+        file('src/test/java/my/Test1.java') << '''
+            package my;
+            public class Test1 {
+                @org.junit.jupiter.api.Test
+                void t() {}
+            }
+        '''
+        file('src/test/java/my/Test2.java') << '''
+            package my;
+            public class Test2 {
+                @org.junit.jupiter.api.Test
+                void t() {}
+            }
+        '''
+
+        when:
+        configurationCacheRun "test", "--tests", "my.Test1"
+
+        then:
+        configurationCache.assertStateStored()
+        result.assertTaskExecuted(":test")
+
+        when:
+        configurationCacheRun "test", "--tests", "my.Test2"
+
+        then:
+        configurationCache.assertStateStored()
+        outputContains("Calculating task graph as no cached configuration is available for tasks: test")
+        result.assertTaskExecuted(":test")
     }
 
     def "configuration cache for multi-level projects"() {
