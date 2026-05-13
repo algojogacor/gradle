@@ -112,7 +112,7 @@ class ConfigurationCacheKey(
     private
     fun Hasher.appendRequestedTasks() {
         val requestedTaskNames = startParameter.requestedTaskNames
-        putAll(requestedTaskNames)
+        putAll(ExecutionTimeOnlyOptions.stripFrom(requestedTaskNames))
 
         val excludedTaskNames = startParameter.excludedTaskNames
         putAll(excludedTaskNames)

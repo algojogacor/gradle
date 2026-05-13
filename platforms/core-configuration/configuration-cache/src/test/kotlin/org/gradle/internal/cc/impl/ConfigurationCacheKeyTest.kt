@@ -132,6 +132,68 @@ class ConfigurationCacheKeyTest {
         )
     }
 
+    @Test
+    fun `cache key ignores --tests value`() {
+        assertThat(
+            cacheKeyStringFromStartParameter {
+                setTaskNames(listOf("test", "--tests", "Foo"))
+            },
+            equalTo(
+                cacheKeyStringFromStartParameter {
+                    setTaskNames(listOf("test", "--tests", "Bar"))
+                }
+            )
+        )
+        assertThat(
+            cacheKeyStringFromStartParameter {
+                setTaskNames(listOf("test", "--tests=Foo"))
+            },
+            equalTo(
+                cacheKeyStringFromStartParameter {
+                    setTaskNames(listOf("test", "--tests=Bar"))
+                }
+            )
+        )
+        assertThat(
+            cacheKeyStringFromStartParameter {
+                setTaskNames(listOf("test", "--tests", "Foo"))
+            },
+            equalTo(
+                cacheKeyStringFromStartParameter {
+                    setTaskNames(listOf("test", "--tests=Bar"))
+                }
+            )
+        )
+    }
+
+    @Test
+    fun `cache key still differs when task names differ`() {
+        assertThat(
+            cacheKeyStringFromStartParameter {
+                setTaskNames(listOf("test", "--tests", "Foo"))
+            },
+            not(equalTo(
+                cacheKeyStringFromStartParameter {
+                    setTaskNames(listOf("check", "--tests", "Foo"))
+                }
+            ))
+        )
+    }
+
+    @Test
+    fun `cache key still differs when non-execution-time options differ`() {
+        assertThat(
+            cacheKeyStringFromStartParameter {
+                setTaskNames(listOf("test", "--info"))
+            },
+            not(equalTo(
+                cacheKeyStringFromStartParameter {
+                    setTaskNames(listOf("test"))
+                }
+            ))
+        )
+    }
+
     private
     fun cacheKeyStringFromStartParameter(configure: StartParameterInternal.() -> Unit): String {
         val startParameter = StartParameterInternal().apply(configure)

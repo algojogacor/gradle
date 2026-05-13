@@ -31,14 +31,18 @@ import org.gradle.api.internal.cache.CacheConfigurationsInternal
 import org.gradle.api.internal.cache.CacheResourceConfigurationInternal.EntryRetention
 import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.api.internal.project.ProjectState
+import org.gradle.api.internal.tasks.TaskOptionsGenerator
+import org.gradle.api.internal.tasks.options.OptionReader
 import org.gradle.api.provider.Provider
 import org.gradle.api.services.BuildServiceRegistry
 import org.gradle.api.services.internal.BuildServiceProvider
 import org.gradle.api.services.internal.RegisteredBuildServiceProvider
 import org.gradle.build.event.BuildEventsListenerRegistry
 import org.gradle.caching.configuration.BuildCache
+import org.gradle.execution.commandline.CommandLineTaskConfigurer
 import org.gradle.execution.plan.Node
 import org.gradle.execution.plan.ScheduledWork
+import org.gradle.execution.plan.TaskNode
 import org.gradle.initialization.BuildIdentifiedProgressDetails
 import org.gradle.initialization.BuildStructureOperationProject
 import org.gradle.initialization.ProjectsIdentifiedProgressDetails
@@ -59,6 +63,7 @@ import org.gradle.internal.cc.base.serialize.IsolateOwners
 import org.gradle.internal.cc.base.serialize.service
 import org.gradle.internal.cc.base.serialize.withGradleIsolate
 import org.gradle.internal.cc.base.services.ProjectRefResolver
+import org.gradle.internal.cc.impl.initialization.ConfigurationCacheStartParameter
 import org.gradle.internal.cc.impl.serialize.ConfigurationCacheCodecs
 import org.gradle.internal.configuration.problems.DocumentationSection
 import org.gradle.internal.configuration.problems.DocumentationSection.NotYetImplementedSourceDependencies
@@ -551,6 +556,10 @@ class ConfigurationCacheState(
             readFlowScopeOf(gradle)
             readBuildOutputCleanupRegistrations(gradle)
 
+            if (workGraph != null) {
+                applyExecutionTimeOnlyOptions(gradle, workGraph)
+            }
+
             return if (workGraph == null) {
                 BuildWithNoWork(build.state.identityPath, build.state.rootProject.name, projects)
             } else {
@@ -558,6 +567,31 @@ class ConfigurationCacheState(
             }
         } else {
             return BuildWithNoProjects(build.state.identityPath)
+        }
+    }
+
+    /**
+     * Re-applies the current invocation's execution-time-only CLI options (e.g. `--tests`)
+     * to the deserialized tasks. These options are stripped from the configuration cache key,
+     * so they may differ from the values that were in effect when the cache entry was stored.
+     */
+    private
+    fun applyExecutionTimeOnlyOptions(gradle: GradleInternal, workGraph: ScheduledWork) {
+        val ccStartParameter = gradle.serviceOf<ConfigurationCacheStartParameter>()
+        val currentArgs = ExecutionTimeOnlyOptions.extractFrom(ccStartParameter.requestedTaskNames)
+        if (currentArgs.isEmpty()) return
+
+        val optionReader = gradle.serviceOf<OptionReader>()
+        val configurer = CommandLineTaskConfigurer(optionReader)
+
+        for (node in workGraph.scheduledNodes) {
+            if (node !is TaskNode) continue
+            val task = node.task
+            val recognizedOptionNames = TaskOptionsGenerator.generate(task, optionReader).all
+                .mapTo(HashSet()) { it.name }
+            if (recognizedOptionNames.any { it in ExecutionTimeOnlyOptions.NAMES }) {
+                configurer.configureTasks(listOf(task), currentArgs)
+            }
         }
     }
 
