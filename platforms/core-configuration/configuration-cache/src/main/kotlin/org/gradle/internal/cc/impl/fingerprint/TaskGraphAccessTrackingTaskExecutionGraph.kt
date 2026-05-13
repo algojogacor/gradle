@@ -27,16 +27,34 @@ import org.gradle.internal.InternalListener
 
 
 /**
- * Forwards every method to [delegate] via Kotlin interface delegation.
- * Overrides only the methods that represent user-code observation of the task
- * graph (whenReady, listener registrations, hasTask/findTask/allTasks queries)
- * and notifies [onAccess] for those.
+ * Forwards every method to [delegate] via Kotlin interface delegation. Overrides
+ * ONLY the listener-registration methods (whenReady, addTaskExecutionGraphListener,
+ * addExecutionListener, addTaskExecutionListener, beforeTask, afterTask). When any
+ * such registration is made by user code (non-[InternalListener]), invokes [onAccess]
+ * to flag this build as ineligible for Configuration Cache superset reuse.
  *
- * Calls originating in Gradle internals are skipped: listener-registration
- * variants check for the [InternalListener] marker; direct queries that are
- * only called by Gradle's own code (size(), hasScheduledWork(),
- * collectScheduledWork(), populate(), execute(), resetState()) are forwarded
- * without flagging via the `by delegate` mechanism.
+ * ## What is NOT tracked, and why this is sufficient
+ *
+ * Direct queries — `hasTask`, `findTask`, `getAllTasks`, `getFilteredTasks`,
+ * `getDependencies`, `size`, `hasScheduledWork`, `collectScheduledWork` — are
+ * deliberately NOT overridden. Justification:
+ *
+ *  1. **At configuration time** (before [org.gradle.execution.taskgraph.TaskExecutionGraphInternal.populate]
+ *     runs), `DefaultTaskExecutionGraph` keeps its execution plan empty. `allTasks`
+ *     is `emptyList()`, `findTask` returns null, `hasTask(String)` returns false.
+ *     A build script that calls `gradle.taskGraph.hasTask(":foo")` in an
+ *     `afterEvaluate { ... }` block sees an empty graph and cannot encode any
+ *     request-dependent decision through this path.
+ *
+ *  2. **Inside a listener callback** (after `populate()` fires), these queries
+ *     return real data — but the *registration* of that callback is already
+ *     tracked here when the user code called `whenReady` / `addTaskExecutionGraphListener`
+ *     / etc. Once flagged, the build is excluded from superset reuse, so the
+ *     callback body's queries cannot drive incorrect reuse.
+ *
+ * **DO NOT** "fix" this by adding query overrides — that would falsely flag every
+ * build whose plugins read the graph for benign reasons (e.g. logging), making
+ * superset reuse useless in practice. The trade-off is intentional.
  *
  * Spec §1.5.
  */
@@ -53,11 +71,13 @@ class TaskGraphAccessTrackingTaskExecutionGraph(
     // === Listener registrations ===
 
     override fun whenReady(closure: Closure<*>) {
+        // Closures cannot carry the InternalListener marker; assume user code.
         onAccess()
         delegate.whenReady(closure)
     }
 
     override fun whenReady(action: Action<TaskExecutionGraph>) {
+        // Action variants can be InternalListener — skip those.
         markIfNotInternal(action)
         delegate.whenReady(action)
     }
@@ -81,6 +101,7 @@ class TaskGraphAccessTrackingTaskExecutionGraph(
 
     @Deprecated("Deprecated in Java")
     override fun beforeTask(closure: Closure<*>) {
+        // Closures cannot carry the InternalListener marker; assume user code.
         onAccess()
         @Suppress("DEPRECATION")
         delegate.beforeTask(closure)
@@ -88,6 +109,7 @@ class TaskGraphAccessTrackingTaskExecutionGraph(
 
     @Deprecated("Deprecated in Java")
     override fun beforeTask(action: Action<Task>) {
+        // Action variants can be InternalListener — skip those.
         markIfNotInternal(action)
         @Suppress("DEPRECATION")
         delegate.beforeTask(action)
@@ -95,6 +117,7 @@ class TaskGraphAccessTrackingTaskExecutionGraph(
 
     @Deprecated("Deprecated in Java")
     override fun afterTask(closure: Closure<*>) {
+        // Closures cannot carry the InternalListener marker; assume user code.
         onAccess()
         @Suppress("DEPRECATION")
         delegate.afterTask(closure)
@@ -102,40 +125,9 @@ class TaskGraphAccessTrackingTaskExecutionGraph(
 
     @Deprecated("Deprecated in Java")
     override fun afterTask(action: Action<Task>) {
+        // Action variants can be InternalListener — skip those.
         markIfNotInternal(action)
         @Suppress("DEPRECATION")
         delegate.afterTask(action)
-    }
-
-    // === Direct user-facing queries ===
-
-    override fun hasTask(task: Task): Boolean {
-        onAccess()
-        return delegate.hasTask(task)
-    }
-
-    override fun hasTask(path: String): Boolean {
-        onAccess()
-        return delegate.hasTask(path)
-    }
-
-    override fun findTask(path: String): Task? {
-        onAccess()
-        return delegate.findTask(path)
-    }
-
-    override fun getAllTasks(): MutableList<Task> {
-        onAccess()
-        return delegate.allTasks
-    }
-
-    override fun getFilteredTasks(): MutableSet<Task> {
-        onAccess()
-        return delegate.filteredTasks
-    }
-
-    override fun getDependencies(task: Task): MutableSet<Task> {
-        onAccess()
-        return delegate.getDependencies(task)
     }
 }
