@@ -316,7 +316,7 @@ class ConfigurationCacheIntegrationTest extends AbstractConfigurationCacheIntegr
         configurationCacheRun "a"
 
         then:
-        configurationCache.assertStateStored()
+        configurationCache.assertStateLoaded()
         result.assertTasksExecuted(":a")
         result.assertTasksNotScheduled(":b")
         result.assertTasksNotScheduled(":c")

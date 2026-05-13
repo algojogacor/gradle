@@ -791,8 +791,11 @@ class DefaultConfigurationCache internal constructor(
         scopeRegistryListener.dispose()
 
         buildOperationRunner.withWorkGraphLoadOperation {
+            val tasksToDrop = supersetStoredTasks
+                ?.let { stored -> stored.toSet() - startParameter.requestedTaskNames.toSet() }
+                ?: emptySet()
             val storeLoadResult = entryStore.useForStateLoad(StateType.Work) { stateFile: ConfigurationCacheStateFile ->
-                val (buildInvocationId, workGraph) = cacheIO.readRootBuildStateFrom(stateFile, loadAfterStore, graph, graphBuilder)
+                val (buildInvocationId, workGraph) = cacheIO.readRootBuildStateFrom(stateFile, loadAfterStore, graph, graphBuilder, tasksToDrop)
                 LoadResultMetadata(buildInvocationId) to workGraph
             }
             val (intermediateLoadResult, actionResult) = storeLoadResult.value
