@@ -71,8 +71,12 @@ class ConfigurationCacheEnvironmentKey(
         val excludedTaskNames = startParameter.excludedTaskNames // Excluded tasks belong to the environment: any -x difference forces exact-match scope.
         putAll(excludedTaskNames)
 
-        // Relative project/current dir matters when excludes contain relative names.
-        if (excludedTaskNames.any { !it.startsWith(':') }) {
+        // Relative project/current dir matters when requested or excluded task names are relative.
+        // This mirrors ConfigurationCacheKey.appendRequestedTasks() which hashes the relative dir
+        // whenever any task name (requested or excluded) does not start with ':'.
+        val requestedTaskNames = startParameter.requestedTaskNames
+        val taskNames = requestedTaskNames.asSequence() + excludedTaskNames.asSequence()
+        if (taskNames.any { !it.startsWith(':') }) {
             val projectDir = startParameter.projectDirectory
             if (projectDir != null) {
                 putString(relativePathOf(projectDir, startParameter.buildTreeRootDirectory))
