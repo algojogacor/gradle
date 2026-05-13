@@ -871,6 +871,24 @@ EOF
 )"
 ```
 
+### REVISION NOTE — Tasks 8 and 9 (narrowed scope, option 4)
+
+The original Task 8/9 plan called for wrapping `TaskExecutionGraphInternal` at the `Gradle.getTaskGraph()` boundary via `CrossBuildConfigurationReportingGradle`. Investigation during execution revealed:
+
+- `CrossBuildConfigurationReportingGradle` is only installed when the `org.gradle.internal.isolated-projects.report-cross-build-access` internal option is true (defaults to false), so wrapping there does NOT activate in normal CC operation.
+- The right service-level install point for a `TaskExecutionGraphInternal` decorator lives in `BuildScopeServices.createTaskExecutionGraph` (subprojects/core), which is outside CC's modification scope for v1.
+- `whenReady` and `addTaskExecutionGraphListener` in `DefaultTaskExecutionGraph` deliberately do NOT route through `notifyListenerRegistration` (the existing `BuildScopeListenerRegistrationListener` hook), only `beforeTask` / `afterTask` / `addTaskExecutionListener` do. Adding `notifyListenerRegistration` calls to `whenReady` would change behavior of unrelated CC warnings.
+
+Narrowed scope adopted (per user decision, "option 4"):
+
+- **Tracked**: `beforeTask` / `afterTask` / `addTaskExecutionListener` user-code registrations, via the existing `BuildScopeListenerRegistrationListener` event. Hook: register `ConfigurationCacheFingerprintController` (or a thin adapter) as a `BuildScopeListenerRegistrationListener` listener.
+- **NOT tracked (v1 gap)**: `whenReady` and `addTaskExecutionGraphListener` user-code registrations. This is the principal silent-wrongness risk for v1 and is documented in the spec §1.5 and the wrapper class KDoc.
+- **NOT tracked (justified)**: Direct queries (`hasTask`, `findTask`, `getAllTasks`, `getFilteredTasks`, `getDependencies`, `size`, `hasScheduledWork`, `collectScheduledWork`). Justified in spec §1.5: at configuration time, these return empty/null because `populate()` hasn't fired; inside listener callbacks they're already covered by the registration check.
+
+The `TaskGraphAccessTrackingTaskExecutionGraph` wrapper class is **kept** as dead code for future v2 wiring (when a proper service-level decoration lands). Task 8 is revised to trim its overrides to the listener-registration set only, with strong KDoc citing the rationale.
+
+Task 9 is replaced with a new approach: register `ConfigurationCacheFingerprintController` as a `BuildScopeListenerRegistrationListener` listener via the `ListenerManager` for that scope, and flip the flag in `onBuildScopeListenerRegistration`.
+
 ### Task 8: Create `TaskGraphAccessTrackingTaskExecutionGraph` wrapper
 
 **Files:**

@@ -49,12 +49,28 @@ Specifically: Gradle version, included builds, build-action requirements, offlin
 
 **Mechanism.** Detect at store time whether *user code* interacted with the task graph; persist a flag with the index entry; exclude flagged entries from superset (but not exact) matching at lookup time.
 
-**What counts as "access"** (conservative all-or-nothing for v1):
-- A user-registered `whenReady(Closure)` / `whenReady(Action)` callback fires (`DefaultTaskExecutionGraph.kt:176, 189`).
-- A user-registered `TaskExecutionGraphListener.graphPopulated(...)` fires (`line 156`).
-- A user-registered `addExecutionListener` fires (`line 196`).
-- A user-registered `beforeTask` / `afterTask` / `addTaskExecutionListener` listener fires.
-- User code calls any of `hasTask(String|Task)`, `findTask`, `getAllTasks`, `getFilteredTasks`, `size`, `hasScheduledWork`, `collectScheduledWork` after `populate` has fired.
+**What counts as "access"** (narrowed scope for v1 — listener REGISTRATIONS only, NOT direct queries):
+
+**Tracked (sets the flag):**
+- User-registered `whenReady(Closure)` / `whenReady(Action)` (`DefaultTaskExecutionGraph.kt:176, 189`).
+- User-registered `addTaskExecutionGraphListener` (`line 156`).
+- User-registered `addExecutionListener` (`line 196`).
+- User-registered `beforeTask` / `afterTask` / `addTaskExecutionListener`.
+
+**NOT tracked (deliberately):**
+- Direct queries: `hasTask(String|Task)`, `findTask`, `getAllTasks`, `getFilteredTasks`, `getDependencies`, `size`, `hasScheduledWork`, `collectScheduledWork`.
+
+**Why direct queries are not tracked and why this is sufficient:**
+
+A build script can only consult the task graph in two phases:
+
+1. **At configuration time** (before `populate()` runs). `DefaultTaskExecutionGraph` keeps `executionPlan = FinalizedExecutionPlan.EMPTY` until populate; `allTasks` is `Collections.emptyList()`; `findTask` walks an empty list and returns null; `hasTask(String)` returns `findTask(...) != null` → false. So a build script that calls `gradle.taskGraph.hasTask(":foo")` in an `afterEvaluate` block always sees an empty graph. There is no real information for the script to act on; any configuration decision it makes is independent of the actual request. CC's stored state therefore cannot encode a request-dependent decision through this path, and reusing a superset entry remains safe.
+
+2. **Inside a listener callback** (after `populate()` fires, e.g. inside a `whenReady { tg -> tg.hasTask(":foo") }` closure). The callback observes the populated graph and can configure tasks based on it. But the **registration** of that callback is itself tracked at the call to `whenReady` / `addTaskExecutionGraphListener`. Once a build is flagged for registering any such listener, it is excluded from superset reuse entirely — so the contents of those callbacks (including any `hasTask`/`findTask`/`getAllTasks` calls inside them) cannot drive incorrect superset reuse, because such builds never become superset candidates.
+
+The same argument applies to `size`, `hasScheduledWork`, `collectScheduledWork`, and `getDependencies`: at configuration time they return empty/zero; inside callbacks they're already covered by the registration flag.
+
+**Implication for the wrapper class.** The wrapper (`TaskGraphAccessTrackingTaskExecutionGraph`, §implementation files) overrides ONLY the registration methods. Direct-query methods are forwarded transparently via Kotlin interface delegation and do NOT call `onAccess`. The wrapper's class KDoc and each tracked method MUST cite this rationale so future maintainers don't "fix" the wrapper by adding query overrides.
 
 **Internal vs. user distinction.** Gradle's own internals query the task graph during CC store — e.g. `ConfigurationCacheState.kt:308` (`gradle.taskGraph.hasScheduledWork()`) and `:504` (`collectScheduledWork()`). These calls must NOT trigger the flag. Reuse the existing `InternalListener` marker pattern (`DefaultTaskExecutionGraph.kt:251`) for listener registrations, and for direct queries instrument only the user-facing wrapper path.
 
@@ -222,6 +238,10 @@ Two sub-scenarios in the same test class:
 **6b (positive — no flag, superset works):** Identical task setup but no `whenReady` (and no other task-graph access). Store with `[a, b, c]`. Re-run with `[a]`. Expectation: `configurationCache.assertStateLoaded()`, `assertTasksNotScheduled(":b")`, `assertTasksNotScheduled(":c")` — superset reuse works as in Test 1.
 
 Together these prove the flag is honored at lookup and that the disqualification is *narrowly* about superset matching, not exact-match.
+
+### Test 7a: Build using `hasTask()` directly is still superset-eligible
+
+A build that calls `gradle.taskGraph.hasTask(":foo")` inside an `afterEvaluate` block (without any listener registration) must still be eligible for superset reuse. Stored with `[a, b, c]` where the build script does `afterEvaluate { gradle.taskGraph.hasTask(":x") }`, re-run with `[a]`: `assertStateLoaded`, b/c filtered out. Verifies the narrowed-scope rationale (§1.5): direct queries return empty at configuration time so they encode no request-dependent decision.
 
 ### Test 7: Gradle-internal task-graph queries do NOT trigger the flag
 
