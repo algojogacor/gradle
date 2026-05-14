@@ -44,6 +44,16 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
      */
     private Set<String> lastObservedDirectoryScannerState = new HashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
 
+    /**
+     * Accumulated additions across every settings script seen this session. Each Settings has its
+     * own {@code fileSystemDefaultExcludes} property; the historical DirectoryScanner-based path
+     * was process-global, so each script's contribution stacked. Preserve that behavior by
+     * tracking deltas vs the baseline across all scripts and recomputing the resolved set as
+     * {@code baseline + additions - removals}.
+     */
+    private final Set<String> accumulatedAdditions = new LinkedHashSet<>();
+    private final Set<String> accumulatedRemovals = new LinkedHashSet<>();
+
     private final AnonymousListenerBroadcast<FileSystemDefaultExcludesListener> broadcast;
 
     public DefaultFileSystemDefaultExcludesProvider(ListenerManager listenerManager) {
@@ -55,6 +65,8 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                 DirectoryScanner.resetDefaultExcludes();
                 currentDefaultExcludes = ImmutableList.copyOf(GradleDefaultExcludes.DEFAULT_EXCLUDES);
                 lastObservedDirectoryScannerState = new HashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
+                accumulatedAdditions.clear();
+                accumulatedRemovals.clear();
                 broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
             }
         });
@@ -73,24 +85,22 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                 // user-side Ant mutations and trigger false-positive deprecations.
                 boolean antMutatedByUser = !fromAnt.equals(lastObservedDirectoryScannerState);
 
-                Set<String> resolved;
                 if (settingsCustomized) {
                     if (antMutatedByUser) {
                         warnAntMutationIgnored();
                     }
-                    resolved = new LinkedHashSet<>(fromSettings);
-                    // PatternSpecFactory still reads DirectoryScanner directly; mirror our resolved value
-                    // there so its diff check stays consistent. This will go away when PatternSpecFactory
-                    // is refactored to read from the listener only.
-                    syncDirectoryScanner(resolved);
+                    accumulateDelta(baseline, fromSettings);
                 } else if (antMutatedByUser) {
                     warnAntMutationDeprecated();
-                    resolved = fromAnt;
-                } else {
-                    resolved = baseline;
+                    accumulateDelta(lastObservedDirectoryScannerState, fromAnt);
                 }
 
-                lastObservedDirectoryScannerState = new HashSet<>(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
+                Set<String> resolved = new LinkedHashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
+                resolved.addAll(accumulatedAdditions);
+                resolved.removeAll(accumulatedRemovals);
+
+                syncDirectoryScanner(resolved);
+                lastObservedDirectoryScannerState = new HashSet<>(resolved);
                 currentDefaultExcludes = ImmutableList.copyOf(resolved);
                 broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
             }
@@ -106,9 +116,31 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
     public void updateCurrentDefaultExcludes(Set<String> excludes) {
         syncDirectoryScanner(excludes);
 
+        // Re-derive the accumulators from the supplied state so a later settingsEvaluated
+        // call (which is unusual after this point but defensible) stacks correctly on top.
+        accumulatedAdditions.clear();
+        accumulatedRemovals.clear();
+        accumulateDelta(new HashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES), excludes);
+
         lastObservedDirectoryScannerState = new HashSet<>(excludes);
         currentDefaultExcludes = ImmutableList.copyOf(excludes);
         broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
+    }
+
+    /**
+     * Records the diff between {@code before} and {@code after} into the running accumulators.
+     */
+    private void accumulateDelta(Set<String> before, Set<String> after) {
+        for (String e : after) {
+            if (!before.contains(e)) {
+                accumulatedAdditions.add(e);
+            }
+        }
+        for (String e : before) {
+            if (!after.contains(e)) {
+                accumulatedRemovals.add(e);
+            }
+        }
     }
 
     private static void syncDirectoryScanner(Set<String> excludes) {
