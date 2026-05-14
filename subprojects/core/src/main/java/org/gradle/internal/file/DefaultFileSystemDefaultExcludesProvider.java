@@ -37,6 +37,13 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
     private ImmutableList<String> currentDefaultExcludes = ImmutableList.copyOf(GradleDefaultExcludes.DEFAULT_EXCLUDES);
 
+    /**
+     * The DirectoryScanner state we last observed or wrote ourselves. Used to detect user-side
+     * mutations to {@link DirectoryScanner} (the deprecated legacy path) without false-positives
+     * from the mirror writes this class performs in {@link #syncDirectoryScanner(Set)}.
+     */
+    private Set<String> lastObservedDirectoryScannerState = new HashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
+
     private final AnonymousListenerBroadcast<FileSystemDefaultExcludesListener> broadcast;
 
     public DefaultFileSystemDefaultExcludesProvider(ListenerManager listenerManager) {
@@ -47,6 +54,7 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
             public void afterStart() {
                 DirectoryScanner.resetDefaultExcludes();
                 currentDefaultExcludes = ImmutableList.copyOf(GradleDefaultExcludes.DEFAULT_EXCLUDES);
+                lastObservedDirectoryScannerState = new HashSet<>(GradleDefaultExcludes.DEFAULT_EXCLUDES);
                 broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
             }
         });
@@ -60,11 +68,14 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                 Set<String> fromAnt = new HashSet<>(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
 
                 boolean settingsCustomized = !fromSettings.equals(baseline);
-                boolean antCustomized = !fromAnt.equals(baseline);
+                // Compare against what we last wrote/observed, not against the original baseline:
+                // otherwise our own mirror writes from a previous settings.gradle would look like
+                // user-side Ant mutations and trigger false-positive deprecations.
+                boolean antMutatedByUser = !fromAnt.equals(lastObservedDirectoryScannerState);
 
                 Set<String> resolved;
                 if (settingsCustomized) {
-                    if (antCustomized) {
+                    if (antMutatedByUser) {
                         warnAntMutationIgnored();
                     }
                     resolved = new LinkedHashSet<>(fromSettings);
@@ -72,13 +83,14 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
                     // there so its diff check stays consistent. This will go away when PatternSpecFactory
                     // is refactored to read from the listener only.
                     syncDirectoryScanner(resolved);
-                } else if (antCustomized) {
+                } else if (antMutatedByUser) {
                     warnAntMutationDeprecated();
                     resolved = fromAnt;
                 } else {
                     resolved = baseline;
                 }
 
+                lastObservedDirectoryScannerState = new HashSet<>(Arrays.asList(DirectoryScanner.getDefaultExcludes()));
                 currentDefaultExcludes = ImmutableList.copyOf(resolved);
                 broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
             }
@@ -92,15 +104,9 @@ public class DefaultFileSystemDefaultExcludesProvider implements FileSystemDefau
 
     @Override
     public void updateCurrentDefaultExcludes(Set<String> excludes) {
-        for (String oldExclude : DirectoryScanner.getDefaultExcludes()) {
-            if (!excludes.contains(oldExclude)) {
-                DirectoryScanner.removeDefaultExclude(oldExclude);
-            }
-        }
-        for (String exclude : excludes) {
-            DirectoryScanner.addDefaultExclude(exclude);
-        }
+        syncDirectoryScanner(excludes);
 
+        lastObservedDirectoryScannerState = new HashSet<>(excludes);
         currentDefaultExcludes = ImmutableList.copyOf(excludes);
         broadcast.getSource().onDefaultExcludesChanged(currentDefaultExcludes);
     }
