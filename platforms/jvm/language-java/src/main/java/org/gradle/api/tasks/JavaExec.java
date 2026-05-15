@@ -238,8 +238,9 @@ public abstract class JavaExec extends ConventionTask implements JavaExecSpec {
     }
 
     private void addJvmArguments(Iterable<?> arguments) {
+        ListProperty<String> jvmArgs = getJvmArgs();
         for (Object arg : arguments) {
-            javaExecSpec.getJvmArguments().add(arg.toString());
+            jvmArgs.add(arg.toString());
         }
     }
 
