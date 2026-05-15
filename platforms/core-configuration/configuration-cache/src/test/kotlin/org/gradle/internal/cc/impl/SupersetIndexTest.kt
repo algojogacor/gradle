@@ -62,12 +62,35 @@ class SupersetIndexTest {
     }
 
     @Test
-    fun `set semantics ignore duplicates and ordering`() {
+    fun `duplicates in request are ignored when matching as subsequence`() {
         val variants = listOf(
             IndexedVariant("v1", listOf("c", "a", "b"), taskGraphAccessed = false)
         )
+        // [a, a, b] dedupes to [a, b], which is a subsequence of [c, a, b].
         val chosen = SupersetIndex.selectBestMatch(variants, requested = listOf("a", "a", "b"))
         assertEquals("v1", chosen?.fullKey)
+    }
+
+    @Test
+    fun `reversed same-set request does not match stored entry`() {
+        // [a, b] stored. Request [b, a] is the same set but the request is not a
+        // subsequence of the stored list, so it is neither an exact match nor a
+        // (size-equal) subsequence superset — no compatible entry.
+        val variants = listOf(
+            IndexedVariant("v1", listOf("a", "b"), taskGraphAccessed = false)
+        )
+        assertNull(SupersetIndex.selectBestMatch(variants, requested = listOf("b", "a")))
+    }
+
+    @Test
+    fun `subset must appear as subsequence of stored entry`() {
+        val variants = listOf(
+            IndexedVariant("v1", listOf("a", "b", "c"), taskGraphAccessed = false)
+        )
+        // [a, c] preserves relative order from [a, b, c] — match.
+        assertEquals("v1", SupersetIndex.selectBestMatch(variants, requested = listOf("a", "c"))?.fullKey)
+        // [c, a] reverses order — miss.
+        assertNull(SupersetIndex.selectBestMatch(variants, requested = listOf("c", "a")))
     }
 
     @Test

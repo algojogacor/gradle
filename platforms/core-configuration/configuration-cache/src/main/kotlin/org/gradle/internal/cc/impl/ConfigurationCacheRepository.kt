@@ -114,16 +114,19 @@ class ConfigurationCacheRepository(
         requested: List<String>
     ): IndexedVariant? {
         val chosen = SupersetIndex.selectBestMatch(variants, requested) ?: return null
-        val requestedSet = requested.toSet()
-        val isExact = chosen.requestedTasks.toSet() == requestedSet
+        val requestedDistinct = requested.distinct()
+        val isExact = chosen.requestedTasks == requestedDistinct
         if (isExact) return chosen
-        // For tied smallest-supersets, prefer most-recently-accessed entry.
+        // For tied smallest-supersets, prefer most-recently-accessed entry. Tied
+        // candidates must also host the request as a subsequence so the LRU pick
+        // doesn't drift to a same-size variant that orders the requested tasks
+        // differently.
         val tieSize = chosen.requestedTasks.size
         return variants
             .filter { v ->
                 !v.taskGraphAccessed &&
                     v.requestedTasks.size == tieSize &&
-                    requestedSet.all { it in v.requestedTasks }
+                    SupersetIndex.isSubsequence(requestedDistinct, v.requestedTasks)
             }
             .maxByOrNull { fileAccessTimeJournal.getLastAccessTime(dirForEntry(it.fullKey)) }
             ?: chosen

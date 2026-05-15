@@ -135,7 +135,7 @@ class DefaultConfigurationCache internal constructor(
         if (candidate != null) {
             // Strict superset → stash for preparer (Task 14 reads this).
             // Exact match → leave supersetStoredTasks null (no filtering).
-            val isExact = candidate.storedRequestedTasks.toSet() == requested.toSet()
+            val isExact = candidate.storedRequestedTasks == requested.distinct()
             if (!isExact) supersetStoredTasks = candidate.storedRequestedTasks
             candidate.fullKey
         } else {

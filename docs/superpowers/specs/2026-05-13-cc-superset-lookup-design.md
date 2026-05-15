@@ -13,7 +13,7 @@ Example: a build that stored its CC entry for `[a, b, c]` should be reused when 
 ## Non-goals (v1)
 
 - Superset matching when either the stored entry or the current request includes task arguments (e.g. `--tests Foo`) or task-exclusions (`-x foo`). These cases fall back to exact-match behavior (unchanged from today).
-- Smarter handling of dependency relationships between stored and requested tasks. If a stored task that gets filtered is a transitive dependency of a requested task, the build will fail with the existing `-x` error message — exactly as if the user had typed `-x <task>` themselves.
+- Mimicking `-x`-style exclusion when a stored task is a transitive dependency of a requested task. The pruner keeps such tasks in the loaded graph (see §6), so the request succeeds with the dependency running — same as a fresh `gradle <requested>` invocation would. We *deliberately* do not pretend the user typed `-x <stored-task>` for the non-requested stored tasks they happen to depend on.
 - Walking through multiple superset candidates if the smallest fails fingerprint validation. On fingerprint miss we fall straight through to a fresh store.
 - Refactoring the existing `candidates.bin` mechanism. The new superset index is additive; some metadata redundancy is accepted for v1.
 - Fine-grained per-task tracking of which graph members a `whenReady` callback observed. We use a conservative all-or-nothing "task graph was accessed" flag (see §1.5).
@@ -24,7 +24,7 @@ Example: a build that stored its CC entry for `[a, b, c]` should be reused when 
 |---|----------|-----------|
 | Q1 | Match on literal CLI strings only | Cheapest correct semantics; matches test as written. |
 | Q2 | Bare task names only — args or `-x` → exact-match fallback | Args/exclusions uncommon enough to defer; v1 scope. |
-| Q3 | Prune via `BuildTreeWorkGraph.Builder.addFilter` in `ConfigurationCacheAwareBuildTreeWorkGraphPreparer` | Reuses existing `-x` machinery; makes `assertTasksNotScheduled` pass. |
+| Q3 | Prune the loaded `ScheduledWork` at the CC deserialization boundary by BFSing forward from the requested entry nodes | The original `-x`-style `addFilter` approach was tried (see §6) and abandoned because `DefaultExecutionPlan.setScheduledWork` ignores filters. BFS pruning makes `assertTasksNotScheduled` pass for non-requested stored tasks *and* preserves transitive deps of requested tasks. |
 | Q4 | External per-env-key index file alongside existing entry dirs | Keeps on-disk entry format unchanged; environment-key check is the first gate. |
 | Q5 | Exact match wins; else smallest superset; LRU tiebreak | Minimizes work-graph filtering; intuitive user expectation. |
 | Q6 | Fingerprint failure → miss → store (no walking) | Fingerprint invalidation is typically systemic; walking wastes I/O. |
@@ -146,10 +146,10 @@ data class CompatibleEntry(
 2. Caller invokes `findCompatibleEntry` from within an outer `cache.withFileLock` block that also contains the subsequent entry load (`useForStateLoad`). Both `findCompatibleEntry` and the entry-load path use the same lock instance, which is re-entrant for the same thread — so concurrent eviction of the chosen entry between selection and load is prevented. The repository API must document this requirement explicitly. An alternative implementation would expose `findCompatibleEntryAndLoad(...)` as a single combined operation, eliminating the precondition; chosen during implementation planning.
 3. Open `baseDir/index/<environmentKey.string>.bin`. Absent → return `null`.
 4. Deserialize the variant list.
-5. Filter variants to those whose `requestedTasks` is a superset of the current request (using set semantics: `current.toSet() ⊆ stored.toSet()`).
-5a. **Task-graph eligibility filter** (§1.5): drop any variant where `taskGraphAccessed == true` AND `requestedTasks.toSet() != current.toSet()`. Flagged variants stay eligible as exact matches but never as strict supersets.
-6. **Exact match preferred**: if a variant exists with `requestedTasks.toSet() == current.toSet()`, choose it.
-7. Else **smallest superset**: order by `requestedTasks.size` ascending. Ties broken by most recent access time (`fileAccessTimeJournal.getLastAccessTime(dirForEntry(variant.fullKey))`).
+5. Filter variants to those that host the current request as an order-preserving subsequence: deduplicate `current` (preserving first-occurrence order), then accept variants whose `requestedTasks` contains that deduplicated list as a subsequence. This is strictly stronger than set inclusion — `current = [b, a]` against `stored = [a, b]` is rejected because the request does not appear in the stored order.
+5a. **Task-graph eligibility filter** (§1.5): drop any variant where `taskGraphAccessed == true` AND `requestedTasks != current.distinct()`. Flagged variants stay eligible as exact matches but never as strict subsequence supersets.
+6. **Exact match preferred**: if a variant exists with `requestedTasks == current.distinct()` (same list, same order), choose it.
+7. Else **smallest superset**: order by `requestedTasks.size` ascending. Ties broken by most recent access time (`fileAccessTimeJournal.getLastAccessTime(dirForEntry(variant.fullKey))`); tied candidates must also host the request as a subsequence.
 8. **Self-heal**: `dirForEntry(chosen.fullKey).exists()` — if false, drop the row from the in-memory list, mark file dirty, retry from step 5.
 9. Empty list → if any rows were dropped, rewrite the index file before returning. Return `null`.
 10. Return `CompatibleEntry(chosen.fullKey, chosen.requestedTasks)`. Rewrite index file before releasing lock if dirty.
@@ -198,7 +198,9 @@ New behavior in `initializeCacheEntry()` / `determineBasicCacheAction()`:
    - Reconstruct `ScheduledWork` with the reached subset of nodes and the retained entry set.
 4. The pruned `ScheduledWork` flows into `setScheduledWork`, which now stores exactly the requested tasks plus their transitive deps.
 
-**`ConfigurationCacheAwareBuildTreeWorkGraphPreparer`** is reverted to its pre-Task-14 form: on `cache.isLoaded`, do nothing — pruning happens later in the IO layer.
+**`ConfigurationCacheAwareBuildTreeWorkGraphPreparer`** stays at its pre-revision form: on `cache.isLoaded`, do nothing — pruning happens earlier, in the IO layer, before the plan reaches the preparer.
+
+**What survives in the loaded graph.** The BFS in step 3 follows `Node.getDependencySuccessors()`, so any stored task that is a transitive dependency of a requested entry node is *kept*, not dropped. Consequence: a stored entry for `[a, b, c]` where `:a dependsOn :b` will, when requested as `[a]`, load and run both `:a` and `:b` — same as a cold `gradle a` would. The build does **not** fail like `gradle -x b a` would, because we are not synthesizing a `-x` exclusion; we are pruning only the unreachable entry tasks (`c`, in this example) and the transitive closure that supported them but nothing else.
 
 New property on `BuildTreeConfigurationCache`:
 
@@ -209,37 +211,15 @@ val storedRequestedTasksIfSuperset: List<String>?
 - Returns the stored task list **only when** the current build is loading from a strict-superset entry (stored set ⊋ requested set).
 - Returns `null` for cold miss, store, exact-match load, or partial-load (`Update`).
 
-`ConfigurationCacheAwareBuildTreeWorkGraphPreparer` constructor gains `BuildStateRegistry`, `BuildTaskSelector`, and `ConfigurationCacheStartParameter` (or root build's `StartParameter`).
-
-```kotlin
-override fun prepareToScheduleTasks(workGraph: BuildTreeWorkGraph.Builder) {
-    if (!cache.isLoaded) {
-        delegate.prepareToScheduleTasks(workGraph)
-        return
-    }
-    val storedTasks = cache.storedRequestedTasksIfSuperset ?: return
-    val requestedTasks = startParameter.requestedTaskNames.toSet()
-    val tasksToFilter = storedTasks.filterNot { it in requestedTasks }
-    if (tasksToFilter.isEmpty()) return
-    val rootBuild = buildRegistry.rootBuild
-    for (taskName in tasksToFilter) {
-        val filter = taskSelector.resolveExcludedTaskName(rootBuild, taskName)
-        workGraph.addFilter(filter.getBuild(), filter.getFilter())
-    }
-}
-```
-
-This is the same mechanism `DefaultBuildTreeWorkGraphPreparer.prepareToScheduleTasks` uses for `-x` exclusions. The synthesized `Spec<Task>` filters cause the named tasks to be removed from the scheduled `ExecutionPlan`, which is what makes `assertTasksNotScheduled(":b")` and `assertTasksNotScheduled(":c")` pass.
-
 ## Acceptance tests
 
 ### Test 1 (already present): three independent tasks, request subset
 
 `ConfigurationCacheIntegrationTest."cache entry is keyed by requested task selection across three tasks"` — independent tasks `a`, `b`, `c`. Store with `[a, b, c]`, run again with `[a, b, c]` (exact-match reload), run again with `[a]` (superset reload, `b` and `c` filtered out and not scheduled).
 
-### Test 2 (NEW): superset with dependency must fail with existing `-x` error
+### Test 2: superset with transitive dependency keeps the dependency
 
-Same setup as Test 1, but `tasks.named("a") { dependsOn("b") }`. Store with `[a, b, c]`. Re-run with `[a]`. Expectation: superset match picks the stored entry and synthesizes a filter for `b` (and `c`). Because `a` depends on `b`, the scheduled plan rejects the filter exactly as `gradle -x b a` would today. The error message must be identical to what `-x b` produces — that's the proof that we're reusing the existing exclusion mechanism rather than inventing a new error path.
+Same setup as Test 1, but `tasks.named("a") { dependsOn("b") }`. Store with `[a, b, c]`. Re-run with `[a]`. Expectation: superset match picks the stored entry and the BFS prune (§6) keeps `:b` in the loaded graph because `:a` reaches it via `getDependencySuccessors()`. `:c` is dropped (unreachable from `:a`). The build succeeds, executing `:b` then `:a` — the same outcome as a cold `gradle a` invocation. This is **not** the `-x`-style failure path; we intentionally do not pretend the user typed `-x b`. No corresponding integ test is shipped — the contract is exercised indirectly by Test 1's transitive-dep retention assertion and the BFS in `pruneScheduledWork`.
 
 ### Test 3: index self-heal on missing entry directory
 

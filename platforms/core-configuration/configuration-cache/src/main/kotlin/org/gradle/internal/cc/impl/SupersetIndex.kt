@@ -43,25 +43,47 @@ object SupersetIndex {
      * Picks the best variant for [requested], or null if no compatible variant exists.
      *
      * Rules (spec §4):
-     *  1. Exact match wins (always allowed, even when taskGraphAccessed).
-     *  2. Otherwise smallest strict superset (variants with taskGraphAccessed are excluded).
+     *  1. Exact match wins (always allowed, even when taskGraphAccessed). The requested
+     *     task list, deduplicated, must equal the stored task list — same order included.
+     *  2. Otherwise smallest strict superset where the deduplicated request appears as a
+     *     subsequence of the stored list (relative order preserved). Variants with
+     *     taskGraphAccessed are excluded from this branch.
      *  3. Tie-break for smallest-superset is the caller's responsibility (LRU via
      *     fileAccessTimeJournal); this function returns the first variant of the smallest size.
      */
     fun selectBestMatch(variants: List<IndexedVariant>, requested: List<String>): IndexedVariant? {
-        val requestedSet = requested.toSet()
+        val requestedDistinct = requested.distinct()
 
-        // Step 1: exact match.
-        variants.firstOrNull { it.requestedTasks.toSet() == requestedSet }
+        // Step 1: exact match — same task list (duplicates in the request are ignored).
+        variants.firstOrNull { it.requestedTasks == requestedDistinct }
             ?.let { return it }
 
-        // Step 2: strict supersets, excluding flagged variants.
+        // Step 2: strict supersets — request appears as a subsequence of a strictly
+        // larger stored list. Flagged variants are excluded.
         val eligibleSupersets = variants.filter { v ->
-            !v.taskGraphAccessed && requestedSet.size < v.requestedTasks.toSet().size && requestedSet.all { it in v.requestedTasks }
+            !v.taskGraphAccessed &&
+                v.requestedTasks.size > requestedDistinct.size &&
+                isSubsequence(requestedDistinct, v.requestedTasks)
         }
         if (eligibleSupersets.isEmpty()) return null
 
         return eligibleSupersets.minByOrNull { it.requestedTasks.size }
+    }
+
+    /**
+     * Returns true if [needle] appears in [haystack] in the same relative order
+     * (not necessarily contiguous).
+     */
+    internal fun isSubsequence(needle: List<String>, haystack: List<String>): Boolean {
+        if (needle.isEmpty()) return true
+        var i = 0
+        for (item in haystack) {
+            if (item == needle[i]) {
+                i++
+                if (i == needle.size) return true
+            }
+        }
+        return false
     }
 }
 
