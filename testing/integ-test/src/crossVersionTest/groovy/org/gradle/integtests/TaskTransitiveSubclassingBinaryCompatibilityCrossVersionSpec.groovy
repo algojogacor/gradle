@@ -84,9 +84,7 @@ class TaskTransitiveSubclassingBinaryCompatibilityCrossVersionSpec extends Cross
                 @Override
                 JavaExec setArgs(List<String> args) {
                     println "args set: \$args"
-                    // TODO: Fix for Gradle 9.0, we don't intercept super calls
-                    // was super.setArgs(args)
-                    (this as CustomBaseJavaExec).setArgs(args)
+                    super.setArgs(args)
                 }
             }
         """
@@ -125,7 +123,7 @@ class TaskTransitiveSubclassingBinaryCompatibilityCrossVersionSpec extends Cross
         """
 
         expect:
-        version previous withTasks 'publish' inDirectory(file("plugin")) run()
-        version current requireDaemon() requireIsolatedDaemons() withTasks 'sofExec' run()
+        version previous withTasks 'publish', '-s' inDirectory(file("plugin")) run()
+        version current requireDaemon() requireIsolatedDaemons() withTasks 'sofExec', '-s' run()
     }
 }
