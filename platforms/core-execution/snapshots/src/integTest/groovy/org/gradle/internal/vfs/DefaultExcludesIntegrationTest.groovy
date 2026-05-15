@@ -18,6 +18,7 @@ package org.gradle.internal.vfs
 
 import org.apache.tools.ant.DirectoryScanner
 import org.gradle.integtests.fixtures.AbstractIntegrationSpec
+import org.gradle.integtests.fixtures.executer.GradleContextualExecuter
 import spock.lang.Issue
 
 class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
@@ -109,7 +110,11 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
 
         when:
         excludedFile.text = "changed"
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        if (!GradleContextualExecuter.configCache) {
+            // settingsEvaluated re-runs on every non-CC build, so the deprecation re-fires.
+            // On a CC hit, settings come from cache and the user's DirectoryScanner mutation is not re-executed.
+            executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        }
         run "copyTask"
         then:
         skipped(":copyTask")
@@ -127,7 +132,9 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
 
         when:
         excludedFile.text = "changed"
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        if (!GradleContextualExecuter.configCache) {
+            executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        }
         run "copyTask"
         then:
         skipped(":copyTask")
@@ -180,7 +187,9 @@ class DefaultExcludesIntegrationTest extends AbstractIntegrationSpec{
 
         when:
         defaultExcludeFile.text = "changed"
-        executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        if (!GradleContextualExecuter.configCache) {
+            executer.expectDocumentedDeprecationWarning(DIRECTORY_SCANNER_DEPRECATION)
+        }
         run "copyTask"
         then:
         executedAndNotSkipped(":copyTask")
